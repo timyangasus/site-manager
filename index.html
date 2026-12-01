@@ -7321,7 +7321,7 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 /* Site Manager 開場（還沒按 Reset）：手機與測試控制先收起來，只留右下角一顆小按鈕 */
 #tfa-ctrl-tab { display:none; }
 #tfa-stage.mode-sm.sm-idle #tfa-dock { top:auto; bottom:16px; right:16px; padding:0; background:transparent; border:none; box-shadow:none; flex-direction:column-reverse; align-items:flex-end; gap:8px; pointer-events:none; max-height:calc(100% - 110px); }
-#tfa-stage.sm-idle #tfa-phone-wrap, #tfa-stage.sm-idle #tfa-why { display:none !important; }
+#tfa-stage.sm-idle #tfa-phone-wrap { display:none !important; }
 #tfa-stage.sm-idle #tfa-ctrl { display:none; pointer-events:auto; max-height:calc(100vh - 190px); box-shadow:0 10px 30px rgba(0,0,0,.25); }
 #tfa-stage.sm-idle.ctrl-open #tfa-ctrl { display:block; }
 #tfa-stage.sm-idle #tfa-ctrl-tab { display:block; pointer-events:auto; background:#0d1117; color:#7ee787; border:1px solid #30363d; border-radius:18px; padding:7px 14px; font:11px 'SF Mono','Consolas','Menlo',monospace; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.25); }
@@ -7329,19 +7329,7 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 #tfa-stage.sm-idle:not(.ctrl-open) #tfa-ctrl-tab::after { content:' ▴'; }
 
 /* ── 原因說明欄：給討論／簡報用，不是產品畫面 ── */
-#tfa-why { display:none; width:340px; max-height:100%; overflow-y:auto; flex-shrink:0; order:3; background:#fffdf8; border:1.5px dashed #e0a24b; border-radius:12px; padding:16px 18px; font-family:'Segoe UI Variable','Segoe UI',system-ui,sans-serif; font-size:13px; line-height:1.65; color:#3a3d42; box-shadow:0 6px 20px rgba(0,0,0,.06); }
-#tfa-why.show { display:block; }
-#tfa-stage.mode-sm #tfa-why { order:-1; }
-.tfa-why-tag { display:inline-block; font-size:11px; color:#b8650e; background:#fff1dc; border-radius:5px; padding:1px 7px; margin-bottom:8px; }
-.tfa-why-h { font-size:16px; font-weight:700; color:#1c1c1e; margin-bottom:6px; }
-.tfa-why-sub { font-weight:700; color:#1c1c1e; margin:12px 0 4px; font-size:13px; }
-#tfa-why ul { padding-left:18px; margin:0; } #tfa-why li { margin-bottom:4px; }
-.tfa-why-gates { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
-.tfa-why-gate { display:flex; gap:8px; align-items:flex-start; background:#fff; border:1px solid #eee3d0; border-radius:8px; padding:6px 9px; }
-.tfa-why-gate b { color:#2f6bdb; flex-shrink:0; }
-.tfa-why-src { font-size:11.5px; color:#8a8d93; margin-top:12px; border-top:1px solid #eee3d0; padding-top:8px; }
 .tfa-demo-hint { outline:2px dashed #e0861b; outline-offset:2px; }
-.tfa-wps-art { margin:4px 0 8px; }
 
 /* ── 手機外框 ── */
 #tfa-phone-wrap { flex-shrink:0; position:relative; }
@@ -7561,7 +7549,6 @@ tr.tfa-bt10-row.tfa-demo-hint td:first-child { box-shadow:inset 3px 0 0 #e0861b;
   <div id="tfa-dock">
     <button id="tfa-ctrl-tab" onclick="tfaToggleCtrl()">測試控制</button>
     <div id="tfa-ctrl"></div>
-    <div id="tfa-why"></div>
     <div id="tfa-phone-wrap">
       <div id="tfa-phone">
         <div class="tfa-screen" id="tfa-screen">
@@ -7600,19 +7587,17 @@ const TFA_IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASAAAAEeCAYAAAAq8
 const TFA_EMAIL = 'asus123@gmail.com';
 const TFA_EMAIL_MASK = 'as****@gmail.com';
 const TFA_OLD_PHONE = 'iPhone 13';
-const TFA_PHONE_MASK = '+886 9**-***-678';
 const TFA_DEVICES = [
   { name:'ZenWiFi BT10', ip:'192.168.50.1' },
   { name:'GT-AXE16000_Main', ip:'192.168.1.1' },
   { name:'ZenWiFi BT8', ip:'192.168.2.1' },
 ];
-const TFA_COND_DEFAULT = { signedIn:true, owned:true, lan:'main', binding:'this', hasEmail:true, emailOrigin:'native', loginOk:true, phoneNum:true, bio:'ok', apply:'success' };
+const TFA_COND_DEFAULT = { signedIn:true, owned:true, lan:'main', binding:'this', hasEmail:true, emailOrigin:'native', loginOk:true, bio:'ok', apply:'success' };
 const TFA_COND_OPTIONS = {
   signedIn: { label:'ASUS 帳號', opts:[[true,'已登入'],[false,'未登入']] },
   owned:    { label:'路由器歸屬', opts:[[true,'屬於此帳號'],[false,'不屬於／未綁定帳號']] },
   lan:      { label:'手機網路', opts:[['main','主 Wi‑Fi 網路'],['guest','訪客網路'],['vpn','VPN 連線中'],['cell','行動網路／其他']] },
   binding:  { label:'信任手機', opts:[['this','就是這支手機'],['none','從未綁定'],['other','已綁另一支手機'],['restored','這支（備份還原，金鑰不在）']] },
-  phoneNum: { label:'帳號門號', opts:[[true,'已綁門號'],[false,'未綁門號']] },
   hasEmail: { label:'帳號 Email', opts:[[true,'已有 Email'],[false,'沒有（如 WeChat）']] },
   emailOrigin: { label:'Email 來源', opts:[['native','註冊時就有'],['later','後來補綁（如 WeChat）']] },
   loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'密碼錯誤']] },
@@ -7632,10 +7617,6 @@ let tfaAccountTimer = null;
 //  - 路由器重設期限：App 準備完成、路由器收到正式重設請求時起算（PDF 建議值 5 分鐘）
 const TFA_HANDOFF_MIN = 10;
 const TFA_RESET_MIN = 5;
-// 換綁方案：'pdf' = 照 2fa.pdf（遺失／救援等 7 天）；'instant' = 立即換綁提案（簡訊、WPS）。預設照 PDF。
-let tfaPlan = 'pdf';
-const tfaPdf = () => tfaPlan === 'pdf';
-
 function tfaNewState(origin) {
   return {
     origin, device:'ZenWiFi BT10', screen:'', web:'',
@@ -7643,7 +7624,7 @@ function tfaNewState(origin) {
     code:'', codeExpired:false, codeTries:0, codePurpose:'bind', email:'', resendLeft:0, codeErr:'',
     newUser:'', newPass:'', newPass2:'', createErr:'', createBanner:'', burned:[],
     lostPending:false, lostReady:false, lostVia:'', pairNum:0, approveRejected:false,
-    resetDone:false, loginHint:false, loginErr:'', replaceVia:'', wpsVia:'', rescueEmail:'', demoWrongCode:false, dHint:'', wpsLeft:0, wpsState:'',
+    resetDone:false, loginHint:false, loginErr:'', replaceVia:'', rescueEmail:'', demoWrongCode:false, dHint:'',
     req:null, reqPaused:false, resetActive:false, resetExpiresAt:0, lostExpired:false, webSel:0, passcode:'', typed:{},
   };
 }
@@ -7961,11 +7942,9 @@ const TFA_SCREENS = {
       <div class="tfa-h">你的舊手機現在…</div>
       <div class="tfa-p">舊手機是指目前的信任手機 <b>${TFA_OLD_PHONE}</b>（2025/03/12 綁定），不是你現在拿的這支。選一個最符合的狀況：</div>
       ${opt('approve', 'phone', '還能開機使用', '在舊手機上核准，馬上換到你現在拿的這支', 'tfaStartApprove()')}
-      ${!tfaPdf() && tfaCond.phoneNum ? opt('sms', 'key', '壞了不能用，但 SIM 卡已移到現在這支', '原本的門號收得到簡訊，用簡訊驗證碼馬上換綁', "tfaGo('sms-send')") : ''}
-      ${tfaPdf() ? opt('lost', 'warn', '遺失或無法使用', '驗證原 Email 後，等待 7 天換綁', "tfaGo('lost-send')")
-                 : opt('lost', 'warn', '遺失或被偷了', '驗證原 Email，再按一下路由器上的 WPS 按鈕', "tfaGo('lost-send')")}
+      ${opt('lost', 'warn', '遺失或無法使用', '驗證原 Email 後，等待 7 天換綁', "tfaGo('lost-send')")}
       <div style="text-align:center;margin-top:6px;">
-        ${!tfaPdf() || tfaCond.emailOrigin === 'later' ? `<button class="tfa-forgot${tfa.dHint === 'rescue' ? ' tfa-demo-hint' : ''}" onclick="tfaGo('rescue-intro')">收不到原帳號 Email？</button><br>` : ''}
+        ${tfaCond.emailOrigin === 'later' ? `<button class="tfa-forgot${tfa.dHint === 'rescue' ? ' tfa-demo-hint' : ''}" onclick="tfaGo('rescue-intro')">收不到原帳號 Email？</button><br>` : ''}
         <button class="tfa-forgot" style="color:#6c6f75;font-size:13.5px;" onclick="tfaGo('use-other')">或直接用 ${TFA_OLD_PHONE} 重設</button>
       </div>`,
       footer: tfaBtn(tfaFromSm() ? '取消請求' : '取消', 'tfaExit()', 'text') });
@@ -8000,9 +7979,9 @@ const TFA_SCREENS = {
       footer: (rej ? tfaBtn('重新傳送請求', 'tfaStartApprove()') : '') + tfaBtn('舊手機不能用？選其他方式', 'tfaGo(\'replace-choose\')', 'text') });
   },
 
-  // 5_058：已更換信任手機（D1 核准／D2 簡訊／D3 WPS／D4 等待期滿）
+  // 5_058：已更換信任手機（D1 核准／D3、D4 等待期滿）
   'replace-done'() {
-    const how = { 'lost-wait':'等待期已結束，已重新登入完成換綁。', 'rescue-wait':`等待期已結束，並驗證了新 Email。帳號 Email 已改為 ${tfaEsc(tfa.rescueEmail || '')}。`, approve:`${TFA_OLD_PHONE} 核准了這次換綁。`, sms:'已用門號簡訊驗證。', wps:'已驗證原 Email，並在路由器上按下 WPS 按鈕。', rescue:`已驗證新 Email，並在路由器上按下 WPS 按鈕。帳號 Email 已改為 ${tfaEsc(tfa.rescueEmail || '')}。` }[tfa.replaceVia] || '';
+    const how = { 'lost-wait':'等待期已結束，已重新登入完成換綁。', 'rescue-wait':`等待期已結束，並驗證了新 Email。帳號 Email 已改為 ${tfaEsc(tfa.rescueEmail || '')}。`, approve:`${TFA_OLD_PHONE} 核准了這次換綁。`, }[tfa.replaceVia] || '';
     return tfaPage({ onLeft:'tfaExit()', title:'更換信任手機', body:`
       ${tfaSmBadge()}
       ${tfaHero('check', 'green')}
@@ -8012,56 +7991,19 @@ const TFA_SCREENS = {
       footer: tfaBtn(`繼續重設 ${tfaEsc(tfa.device)}`, 'tfaAfterBound()') });
   },
 
-  // 5_053：D2 舊手機不能用、門號在新手機 → 簡訊驗證
-  'sms-send'() {
-    return tfaPage({ onLeft:"tfaGo('replace-choose')", title:'更換信任手機', body:`
-      ${tfaSmBadge()}
-      ${tfaHero('key', 'blue')}
-      <div class="tfa-h">用簡訊驗證門號</div>
-      <div class="tfa-p">我們會傳 6 位數驗證碼到帳號登記的門號。請確認原本的 SIM 卡已經裝在你現在用的這支手機上。</div>
-      <div class="tfa-card" style="text-align:center;font-size:18px;font-weight:600;">${TFA_PHONE_MASK}</div>`,
-      footer: tfaBtn('傳送簡訊驗證碼', "tfaSendCode('sms')") + tfaBtn('門號也不在了？改用 Email + 路由器按鈕', "tfaGo('lost-send')", 'text') });
-  },
-  'sms-code'() { return tfaEmailCodeScreen(); },
-
-  // 5_057：D3 手機遺失 → 驗證原 Email 後，按路由器 WPS 按鈕
-  wps() {
-    const st = tfa.wpsState;
-    const left = `${Math.floor(tfa.wpsLeft / 60)}:${String(tfa.wpsLeft % 60).padStart(2, '0')}`;
-    const status = st === 'pressed'
-      ? `<div class="tfa-banner ok" style="text-align:center;">已偵測到 WPS 按鈕，正在換綁…</div>`
-      : st === 'timeout'
-      ? `<div class="tfa-banner err">2 分鐘內沒有偵測到按鈕。請確認你連在 ${tfaEsc(tfa.device)} 的主 Wi‑Fi，再重新開始。</div>`
-      : `<div style="display:flex;align-items:center;gap:10px;justify-content:center;color:#55585e;margin-bottom:12px;"><div class="tfa-spinner sm"></div>等待路由器回應… <b id="tfa-wps-left" style="color:#1c1c1e;">${left}</b></div>`;
-    return tfaPage({ onLeft:"tfaGo('replace-choose')", title:'更換信任手機', body:`
-      ${tfaSmBadge()}
-      <div class="tfa-h">按一下路由器上的 WPS 按鈕</div>
-      <div class="tfa-p">請到 <b>${tfaEsc(tfa.device)}</b> 旁邊，在 2 分鐘內<b>短按一下</b> WPS 按鈕，確認你就在路由器旁。</div>
-      <div class="tfa-wps-art">${tfaWpsArt(st)}</div>
-      ${status}
-      <div class="tfa-warn">請不要長按 Reset 鍵，那會把路由器恢復成原廠設定。</div>`,
-      footer: st === 'timeout' ? tfaBtn('重新開始', 'tfaStartWps()')
-            : st === 'pressed' ? ''
-            : tfaBtn('我按好了', 'tfaWpsPress()') + tfaBtn('找不到 WPS 按鈕？', "tfaPhoneToast('示範：顯示這台機型的按鈕位置')", 'text') });
-  },
-
-  // 5_100：D4 收不到原 Email（PDF：重登即進等待期，期滿再驗新 Email；立即方案：新 Email + WPS）
+  // 5_100：D4 收不到原 Email（重登即進等待期，期滿再驗新 Email）
   'rescue-intro'() {
-    const pdf = tfaPdf();
     return tfaPage({ onLeft:"tfaGo('replace-choose')", title:'更換信任手機', body:`
       ${tfaSmBadge()}
-      ${tfaHero(pdf ? 'clock' : 'mail', pdf ? 'amber' : 'blue')}
+      ${tfaHero('clock', 'amber')}
       <div class="tfa-h">收不到原帳號 Email？</div>
-      <div class="tfa-p">${pdf ? '沒辦法驗證原 Email 時，為了保護你的帳號，要等待 7 天<span class="tfa-tag">提案值</span>才能換綁。' : '改用一個新的 Email，再按一下路由器上的按鈕，一樣可以馬上換綁。'}</div>
-      <ul class="tfa-list">${pdf ? `
+      <div class="tfa-p">沒辦法驗證原 Email 時，為了保護你的帳號，要等待 7 天<span class="tfa-tag">提案值</span>才能換綁。</div>
+      <ul class="tfa-list">
         <li><span class="tfa-num">1</span><span>再次登入 ASUS 帳號，送出換綁申請</span></li>
         <li><span class="tfa-num">2</span><span>等待 7 天，期間會通知 ${TFA_OLD_PHONE} 與原 Email</span></li>
-        <li><span class="tfa-num">3</span><span>期滿後 48 小時內，重新登入並驗證新的 Email 完成換綁</span></li>` : `
-        <li><span class="tfa-num">1</span><span>再次登入 ASUS 帳號</span></li>
-        <li><span class="tfa-num">2</span><span>驗證一個新的 Email（會取代原本的 Email）</span></li>
-        <li><span class="tfa-num">3</span><span>2 分鐘內按一下路由器上的 WPS 按鈕</span></li>`}
+        <li><span class="tfa-num">3</span><span>期滿後 48 小時內，重新登入並驗證新的 Email 完成換綁</span></li>
       </ul>
-      <div class="tfa-info">${pdf ? '急著使用路由器？可以按路由器上的 Reset 按鈕恢復原廠設定。' : `完成後會通知 ${TFA_OLD_PHONE}，原本的 Email 也會收到變更通知。`}</div>`,
+      <div class="tfa-info">急著使用路由器？可以按路由器上的 Reset 按鈕恢復原廠設定。</div>`,
       footer: tfaBtn('下一步', "tfaGo('rescue-reauth')") + tfaBtn('返回', "tfaGo('replace-choose')", 'text') });
   },
   // 5_101：D4 再次登入 ASUS 帳號
@@ -8072,15 +8014,15 @@ const TFA_SCREENS = {
       <div class="tfa-h">確認是你本人</div>
       <div class="tfa-p">請用你登入 ASUS Router App 的 <b>ASUS 帳號</b>再登入一次。</div>
       ${tfaAsusAccountConfirm('tfa-rs-pass')}`,
-      footer: tfaBtn(tfaPdf() ? '送出換綁申請' : '確認', 'tfaRescueReauthSubmit()') });
+      footer: tfaBtn('送出換綁申請', 'tfaRescueReauthSubmit()') });
   },
   // 5_102：D4 輸入新的 Email
   'rescue-email'() {
-    return tfaPage({ onLeft: tfaPdf() ? "tfaGo('lost-ready')" : "tfaGo('rescue-intro')", title:'更換信任手機', body:`
+    return tfaPage({ onLeft:"tfaGo('lost-ready')", title:'更換信任手機', body:`
       ${tfaSmBadge()}
       ${tfaHero('mail', 'blue')}
       <div class="tfa-h">輸入新的 Email</div>
-      <div class="tfa-p">我們會寄送 6 位數驗證碼確認。${tfaPdf() ? '驗證後就完成換綁，' : '完成換綁後，'}這個 Email 會取代原本的帳號 Email。</div>
+      <div class="tfa-p">我們會寄送 6 位數驗證碼確認。驗證後就完成換綁，這個 Email 會取代原本的帳號 Email。</div>
       <div class="tfa-field-label">新的 Email</div>
       <input class="tfa-field" id="tfa-rs-email" type="email" ${tfaPre('tfa-rs-email', tfa.rescueEmail || 'wang.new@example.com')} autocomplete="off">
       <div class="tfa-err" id="tfa-rs-email-err"></div>`,
@@ -8288,20 +8230,20 @@ function tfaEmailSendScreen(purpose) {
     ${tfaSmBadge()}
     ${tfaHero('mail', 'blue')}
     <div class="tfa-h">${lost ? '驗證原帳號 Email' : '驗證帳號 Email'}</div>
-    <div class="tfa-p">${lost ? (tfaPdf() ? '為了確認是你本人，請先驗證帳號原本的 Email。驗證後會進入 7 天等待期。' : '手機遺失時，先驗證帳號原本的 Email，下一步再按一下路由器上的按鈕，就能立即換綁。') : '我們會寄送 6 位數驗證碼到你的帳號 Email：'}</div>
+    <div class="tfa-p">${lost ? '為了確認是你本人，請先驗證帳號原本的 Email。驗證後會進入 7 天等待期。' : '我們會寄送 6 位數驗證碼到你的帳號 Email：'}</div>
     <div class="tfa-card" style="text-align:center;font-size:18px;font-weight:600;">${TFA_EMAIL_MASK}</div>
     ${lost ? '' : '<div class="tfa-small">只有收得到這個 Email 的人才能完成綁定。</div>'}`,
     footer: tfaBtn('寄送驗證碼', `tfaSendCode('${purpose}')`) });
 }
 function tfaEmailCodeScreen() {
-  const pur = tfa.codePurpose, lost = pur === 'lost', sms = pur === 'sms';
+  const pur = tfa.codePurpose, lost = pur === 'lost';
   const cd = tfa.resendLeft > 0;
   const rescue = pur === 'rescue';
-  const back = sms ? "tfaGo('sms-send')" : lost ? "tfaGo('lost-send')" : rescue ? "tfaGo('rescue-email')" : "tfaGo('bind-intro')";
-  return tfaPage({ onLeft: back, title: (lost || sms || rescue) ? '更換信任手機' : '信任手機', body:`
+  const back = lost ? "tfaGo('lost-send')" : rescue ? "tfaGo('rescue-email')" : "tfaGo('bind-intro')";
+  return tfaPage({ onLeft: back, title: (lost || rescue) ? '更換信任手機' : '信任手機', body:`
     ${tfaSmBadge()}
     <div class="tfa-h">輸入 6 位數驗證碼</div>
-    <div class="tfa-p">${sms ? `簡訊驗證碼已傳到 <b>${TFA_PHONE_MASK}</b>，5 分鐘內有效。` : `驗證碼已寄到 <b>${tfaEsc(tfaMaskedEmail())}</b>，10 分鐘內有效。`}</div>
+    <div class="tfa-p">驗證碼已寄到 <b>${tfaEsc(tfaMaskedEmail())}</b>，10 分鐘內有效。</div>
     <div class="tfa-code${tfa.codeErr ? ' err' : ''}" id="tfa-code">
       <div class="tfa-code-boxes" id="tfa-code-boxes">${'<div></div>'.repeat(6)}</div>
       <input id="tfa-code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="tfaCodeInput(this)">
@@ -8331,12 +8273,7 @@ const TFA_AFTER = {
   },
   'email-code'() { tfaAfterCode(); },
   'lost-code'() { tfaAfterCode(); },
-  'sms-code'() { tfaAfterCode(); },
   'rescue-code'() { tfaAfterCode(); },
-  wps() {
-    if (tfa.wpsState !== 'waiting') return;
-    tfaWpsTick();
-  },
   'replace-approve'() {
     if (tfa.approveState === 'waiting') tfaLater(() => tfaOldPhoneApprove(true), 3500);   // demo：約 3.5 秒後模擬舊手機核准
   },
@@ -8369,41 +8306,6 @@ function tfaGo(screen) {
   if (TFA_AFTER[screen]) TFA_AFTER[screen]();
   markCurrentPage('tfa:' + screen);
   tfaRenderControls();
-  tfaRenderWhy();
-}
-const TFA_WHY = {
-  wps: () => `
-    <span class="tfa-why-tag">說明（給討論用，不是產品畫面）</span>
-    <div class="tfa-why-h">為什麼要按 WPS？</div>
-    <div>手機遺失也能<b>立即換綁</b>，不用等 7 天。</div>
-    <div class="tfa-why-sub">參考銀行 App</div>
-    <div>換手機用門號或「晶片卡＋ATM」驗證，舊裝置立即失效。<b>路由器就是我們的晶片卡。</b></div>
-    <div class="tfa-why-sub">三道關卡</div>
-    <div class="tfa-why-gates">
-      <div class="tfa-why-gate"><b>①</b><span>${tfa.wpsVia === 'rescue' ? '新 Email 驗證碼' : 'Email 驗證碼'}：信箱是你的</span></div>
-      <div class="tfa-why-gate"><b>②</b><span>主 Wi‑Fi：人在現場</span></div>
-      <div class="tfa-why-gate"><b>③</b><span>按 WPS：碰得到路由器</span></div>
-    </div>
-    <div class="tfa-why-sub">為什麼安全</div>
-    <ul>
-      <li>遠端駭客按不到你家的按鈕。</li>
-      <li>碰得到路由器的人，本來就能恢復原廠。</li>
-    </ul>
-    <div class="tfa-why-sub">不用其他方式</div>
-    <ul>
-      <li>簡訊：SIM 卡常跟手機一起不見</li>
-      <li>貼紙序號：拍照就拿得到</li>
-      <li>Reset 鍵：長按會恢復原廠</li>
-    </ul>
-    <div class="tfa-why-src">待韌體確認：按鈕回報；沒有 WPS 的機型用哪顆鍵。參考：國泰世華 CUBE App 裝置綁定 FAQ。</div>`,
-};
-function tfaRenderWhy() {
-  const el = document.getElementById('tfa-why');
-  if (!el) return;
-  const fn = tfa && TFA_WHY[tfa.screen];
-  const was = el.classList.contains('show');
-  if (fn) { el.innerHTML = fn(); el.classList.add('show'); } else { el.classList.remove('show'); el.innerHTML = ''; }
-  if (was !== !!fn) requestAnimationFrame(tfaLayout);
 }
 function tfaStartFromLogin() {
   tfa.loginHint = false; tfa.loginErr = '';
@@ -8506,7 +8408,7 @@ function tfaSendCode(purpose) {
   tfa.code = String(Math.floor(100000 + Math.random() * 900000));
   tfa.codeExpired = false; tfa.codeTries = 0; tfa.codeErr = '';
   tfaStartResendCooldown();
-  tfaGo({ lost:'lost-code', sms:'sms-code', rescue:'rescue-code' }[purpose] || 'email-code');
+  tfaGo({ lost:'lost-code', rescue:'rescue-code' }[purpose] || 'email-code');
 }
 function tfaResendCode() {
   if (tfa.resendLeft > 0) return;
@@ -8565,13 +8467,11 @@ function tfaVerifyCode() {
   tfa.codeErr = ''; tfa.code = '';
   tfaHideNotif();
   if (tfa.codePurpose === 'lost') {
-    if (tfaPdf()) { tfaStartWait('lost'); } else { tfa.wpsVia = 'wps'; tfaStartWps(); }
+    tfaStartWait('lost');
   } else if (tfa.codePurpose === 'rescue') {
-    // PDF：救援是「期滿後」才驗新 Email，驗完直接完成換綁並覆寫信箱
-    if (tfaPdf()) { tfa.replaceVia = 'rescue-wait'; tfaCond.binding = 'this'; tfaGo('replace-done'); }
-    else { tfa.wpsVia = 'rescue'; tfaStartWps(); }
+    // 救援是「期滿後」才驗新 Email，驗完直接完成換綁並覆寫信箱
+    tfa.replaceVia = 'rescue-wait'; tfaCond.binding = 'this'; tfaGo('replace-done');
   }
-  else if (tfa.codePurpose === 'sms') { tfa.replaceVia = 'sms'; tfaCond.binding = 'this'; tfaGo('replace-done'); }
   else { tfaCond.binding = 'this'; tfaGo('bind-done'); }
 }
 function tfaAfterBound() { tfaCond.binding = 'this'; tfaGo('create'); }
@@ -8589,7 +8489,7 @@ function tfaOldPhoneApprove(ok) {
 }
 function tfaRescueReauthSubmit() {
   if (!tfaAsusLoginCheck('tfa-rs-pass')) return;
-  if (tfaPdf()) tfaStartWait('rescue'); else tfaGo('rescue-email');
+  tfaStartWait('rescue');
 }
 function tfaStartWait(via) {
   tfa.lostVia = via; tfa.lostPending = true; tfa.lostReady = false; tfa.lostExpired = false;
@@ -8619,37 +8519,6 @@ function tfaRescueEmailSubmit() {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { document.getElementById('tfa-rs-email-err').textContent = '請輸入有效的 Email。'; return; }
   tfa.rescueEmail = v;
   tfaSendCode('rescue');
-}
-// D3：WPS 按鈕確認（2 分鐘內）
-function tfaStartWps() { tfa.wpsState = 'waiting'; tfa.wpsLeft = 120; tfaGo('wps'); }
-function tfaWpsTick() {
-  tfaLater(() => {
-    if (tfa.screen !== 'wps' || tfa.wpsState !== 'waiting') return;
-    tfa.wpsLeft = Math.max(0, tfa.wpsLeft - 1);
-    const el = document.getElementById('tfa-wps-left');
-    if (el) el.textContent = `${Math.floor(tfa.wpsLeft / 60)}:${String(tfa.wpsLeft % 60).padStart(2, '0')}`;
-    if (tfa.wpsLeft === 0) tfaWpsTimeout(); else tfaWpsTick();
-  }, 1000);
-}
-function tfaWpsPress() {
-  if (tfa.screen !== 'wps' || tfa.wpsState !== 'waiting') return;
-  tfa.wpsState = 'pressed'; tfaGo('wps');
-  tfaLater(() => { tfa.replaceVia = tfa.wpsVia || 'wps'; tfaCond.binding = 'this'; tfaGo('replace-done'); }, 1400);
-}
-function tfaWpsTimeout() { if (tfa.screen !== 'wps') return; tfa.wpsState = 'timeout'; tfaGo('wps'); }
-// 路由器背面示意：WPS 按鈕亮藍色，Reset 是小孔
-function tfaWpsArt(st) {
-  const ring = st === 'pressed' ? '#1e8e3e' : '#2f6bdb';
-  return `<svg viewBox="0 0 300 170" width="100%" height="170">
-    <rect x="95" y="8" width="110" height="156" rx="16" fill="#f4f6f9" stroke="#c9ced6" stroke-width="2"/>
-    <text x="150" y="30" text-anchor="middle" font-size="11" fill="#8a8d93">路由器背面</text>
-    <rect x="112" y="118" width="22" height="16" rx="3" fill="#fff" stroke="#b8bec8"/><rect x="139" y="118" width="22" height="16" rx="3" fill="#fff" stroke="#b8bec8"/><rect x="166" y="118" width="22" height="16" rx="3" fill="#fff" stroke="#b8bec8"/>
-    <circle cx="125" cy="80" r="15" fill="#fff" stroke="${ring}" stroke-width="3"/>
-    ${st === 'waiting' ? `<circle cx="125" cy="80" r="15" fill="none" stroke="${ring}" stroke-width="2"><animate attributeName="r" values="15;26" dur="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="1.2s" repeatCount="indefinite"/></circle>` : ''}
-    <text x="125" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="${ring}">WPS</text>
-    <circle cx="178" cy="80" r="4" fill="#8a8d93"/><text x="178" y="100" text-anchor="middle" font-size="10" fill="#8a8d93">Reset</text>
-    <path d="M58 80h40" stroke="${ring}" stroke-width="2" stroke-dasharray="4 3"/><text x="10" y="76" font-size="12" fill="${ring}" font-weight="600">短按這裡</text>
-  </svg>`;
 }
 
 // ── 設定新帳密、手機解鎖、套用 ───────────────────────────────────────────────
@@ -9004,15 +8873,6 @@ function tfaQrSvg(seed) {
 function tfaShowMailNotif() {
   if (!tfa.code) return;
   const n = document.getElementById('tfa-notif');
-  if (tfa.codePurpose === 'sms') {
-    n.innerHTML = `<div class="tfa-notif-ic" style="background:linear-gradient(#6be37a,#2fbf4a);"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 4C6.5 4 2 7.6 2 12c0 2.3 1.2 4.4 3.2 5.8L4.5 21l3.6-2c1.2.4 2.5.6 3.9.6 5.5 0 10-3.6 10-8S17.5 4 12 4z"/></svg></div>
-      <div style="flex:1;min-width:0;"><div class="tfa-notif-app"><span>訊息</span><span>現在</span></div>
-      <div class="tfa-notif-title">ASUS</div><div class="tfa-notif-text">ASUS 帳號換綁驗證碼 ${tfa.code}，5 分鐘內有效，請勿提供給他人。</div></div>`;
-    n.dataset.code = tfa.code; n.classList.add('show');
-    if (tfaNotifTimer) clearTimeout(tfaNotifTimer);
-    tfaNotifTimer = setTimeout(tfaHideNotif, 7000);
-    return;
-  }
   n.innerHTML = `<div class="tfa-notif-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="#fff"/><path d="M3.5 7l8.5 6 8.5-6" stroke="#1e7cf2" stroke-width="1.8"/></svg></div>
     <div style="flex:1;min-width:0;"><div class="tfa-notif-app"><span>郵件</span><span>現在</span></div>
     <div class="tfa-notif-title">ASUS 帳號驗證碼</div><div class="tfa-notif-text">你的驗證碼是 ${tfa.code}，10 分鐘內有效。點一下填入。</div></div>`;
@@ -9044,9 +8904,8 @@ const TFA_PRESETS = [
   ['B', 'App 發起，首次綁定', 'app', { binding:'none' }, null],
   ['B′', '首次綁定，帳號沒有 Email', 'app', { binding:'none', hasEmail:false }, null],
   ['D1', '換新手機，舊手機能用', 'app', { binding:'other' }, () => { tfa.dHint = 'approve'; }],
-  ['D2', '舊手機壞了，門號在新手機', 'app', { binding:'other' }, () => { tfa.dHint = 'sms'; }],
-  ['D3', () => tfaPdf() ? '手機遺失（Email + 等 7 天）' : '手機遺失（Email + WPS）', 'app', { binding:'other' }, () => { tfa.dHint = 'lost'; }],
-  ['D4', () => tfaPdf() ? '收不到 Email（補綁帳號，等 7 天）' : '收不到 Email（新 Email + WPS）', 'app', { binding:'other', emailOrigin:'later' }, () => { tfa.dHint = 'rescue'; }],
+  ['D3', '手機遺失（Email + 等 7 天）', 'app', { binding:'other' }, () => { tfa.dHint = 'lost'; }],
+  ['D4', '收不到 Email（補綁帳號，等 7 天）', 'app', { binding:'other', emailOrigin:'later' }, () => { tfa.dHint = 'rescue'; }],
   ['D′', '新手機由備份還原', 'app', { binding:'restored' }, () => { tfa.dHint = 'approve'; }],
   ['E1', '不在主網路（訪客）', 'app', { lan:'guest' }, null],
   ['E2', '路由器不屬於此帳號', 'app', { owned:false }, null],
@@ -9069,7 +8928,6 @@ function tfaClearPw() {
   tfaTypingFinish();
   document.querySelectorAll('#tfa-content input[type=password]').forEach(i => { i.value = ''; });
 }
-function tfaSetPlan(plan) { tfaPlan = plan; if (tfa) tfaGo(tfa.screen); }
 function tfaSetCond(k, raw) {
   const opt = TFA_COND_OPTIONS[k].opts.find(o => String(o[0]) === raw);
   if (!opt) return;
@@ -9086,11 +8944,10 @@ function tfaRenderControls() {
   if (tfa.origin === 'sm' && tfa.req && tfa.req.status === 'qr') ev.push(`<button class="tfa-c-btn" onclick="tfaSmOpenApp()">模擬掃描 QR Code，開啟 App</button>`);
   if (tfa.origin === 'sm' && !tfa.req && !tfa.web) ev.push(`<div class="tfa-c-note">Site List 點 ZenWiFi BT10 → Settings → Router Credentials → Reset</div>`, `<button class="tfa-c-btn" onclick="tfaSmOpenBt10Settings()">直接打開 BT10 的 Settings</button>`);
   if (s === 'replace-choose' && tfa.dHint) ev.push(`<div class="tfa-c-note">這個情境請點虛線框起來的選項</div>`);
-  if (s === 'wps' && tfa.wpsState === 'waiting') ev.push(`<div class="tfa-c-note">不會自動往下走；按手機上的「我按好了」，或下面的按鈕</div>`, `<button class="tfa-c-btn" onclick="tfaWpsPress()">模擬按下路由器 WPS 按鈕</button>`, `<button class="tfa-c-btn" onclick="tfaWpsTimeout()">模擬 2 分鐘沒按（逾時）</button>`);
-  if (s === 'email-code' || s === 'lost-code' || s === 'sms-code' || s === 'rescue-code') {
+  if (s === 'email-code' || s === 'lost-code' || s === 'rescue-code') {
     if (tfaActivePreset === 'E3') ev.push(`<div class="tfa-c-note">E3：自動填入時故意打錯最後一碼，按「驗證」會看到錯誤；點郵件通知可填入正確的</div>`);
     ev.push(`<div class="tfa-c-note">本次驗證碼：${tfa.code ? `<span class="tfa-c-code">${tfa.code}</span>` : '（已失效，請重新寄送）'}</div>`);
-    if (tfa.code) ev.push(`<button class="tfa-c-btn" onclick="tfaShowMailNotif()">再跳一次${s === 'sms-code' ? '簡訊' : '郵件'}通知</button>`,
+    if (tfa.code) ev.push(`<button class="tfa-c-btn" onclick="tfaShowMailNotif()">再跳一次郵件通知</button>`,
                           `<button class="tfa-c-btn" onclick="tfaFillCode('000000')">填入錯誤驗證碼</button>`,
                           `<button class="tfa-c-btn" onclick="tfa.codeExpired=true;tfaPhoneToast('（測試）驗證碼已過期');tfaRenderControls()">${tfa.codeExpired ? '✓ 驗證碼已過期' : '讓驗證碼過期'}</button>`);
   }
@@ -9118,12 +8975,8 @@ function tfaRenderControls() {
       <button class="tfa-c-btn${tfa.origin === 'app' ? ' on' : ''}" onclick="tfaActivePreset='';tfaStart('app')">ASUS Router App</button>
       <button class="tfa-c-btn${tfa.origin === 'sm' ? ' on' : ''}" onclick="tfaActivePreset='';tfaStart('sm')">Site Manager</button>
     </div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">換綁方案</div><div class="tfa-c-grid">
-      <button class="tfa-c-btn${tfaPdf() ? ' on' : ''}" onclick="tfaSetPlan('pdf')">PDF 原案（等 7 天）</button>
-      <button class="tfa-c-btn${tfaPdf() ? '' : ' on'}" onclick="tfaSetPlan('instant')">立即換綁提案（簡訊／WPS）</button>
-    </div></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">快速情境（從頭開始）</div><div class="tfa-c-grid">
-      ${TFA_PRESETS.map((p, i) => (tfaPdf() && p[0] === 'D2') ? '' : `<button class="tfa-c-btn${tfaActivePreset === p[0] ? ' on' : ''}" onclick="tfaApplyPreset(${i})"><b>${p[0]}</b>${typeof p[1] === 'function' ? p[1]() : p[1]}</button>`).join('')}
+      ${TFA_PRESETS.map((p, i) => `<button class="tfa-c-btn${tfaActivePreset === p[0] ? ' on' : ''}" onclick="tfaApplyPreset(${i})"><b>${p[0]}</b>${p[1]}</button>`).join('')}
     </div></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">條件（下一次檢查時生效）</div>
       ${Object.entries(TFA_COND_OPTIONS).map(([k, o]) => `<div class="tfa-c-row"><span>${o.label}</span><select onchange="tfaSetCond('${k}', this.value)">${o.opts.map(([v, l]) => `<option value="${v}"${String(v) === String(tfaCond[k]) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
@@ -9141,12 +8994,10 @@ function tfaRenderControls() {
         <li class="tfa-c-pending">首次綁定信任手機後，能否立即重設（原型：可以）</li>
         <li class="tfa-c-pending">是否開放重設管理員使用者名稱（原型：開放）</li>
         <li class="tfa-c-pending">Site Manager 正式版交接到 App 的方式（原型：QR Code）</li>
-        <li class="tfa-c-pending">手機遺失用「原 Email + 按路由器 WPS」立即換綁：需新韌體回報按鈕；沒有 WPS 的機型用哪顆鍵</li>
-        <li class="tfa-c-pending">簡訊換綁：ASUS 帳號要先綁並驗證門號</li>
-        <li class="tfa-c-pending">手機遺失／收不到原 Email 要等 7 天（PDF 原案，原型預設），還是改用簡訊、WPS 立即換綁（可在上方「換綁方案」切換）</li>
+        <li class="tfa-c-pending">手機遺失／收不到原 Email 要等 7 天（PDF 原案）</li>
       </ul>
       <div class="tfa-c-label" style="margin-top:8px;">提案值（取自 2fa.pdf）</div>
-      <ul><li>Site Manager QR Code 交接期限 ${TFA_HANDOFF_MIN} 分鐘（提案值）</li><li>路由器重設期限 ${TFA_RESET_MIN} 分鐘，從路由器收到重設請求起算（PDF 建議值）</li><li>遺失／救援換綁等待 7 天，期滿 48 小時內完成（PDF 原案）</li><li>WPS 按鈕確認 2 分鐘內、簡訊驗證碼 5 分鐘（立即換綁提案）</li><li>重設許可單次使用</li><li>Email 驗證碼 10 分鐘、錯 5 次作廢</li><li>舊手機核准 10 分鐘</li></ul>
+      <ul><li>Site Manager QR Code 交接期限 ${TFA_HANDOFF_MIN} 分鐘（提案值）</li><li>路由器重設期限 ${TFA_RESET_MIN} 分鐘，從路由器收到重設請求起算（PDF 建議值）</li><li>遺失／救援換綁等待 7 天，期滿 48 小時內完成（PDF 原案）</li><li>重設許可單次使用</li><li>Email 驗證碼 10 分鐘、錯 5 次作廢</li><li>舊手機核准 10 分鐘</li></ul>
     </details></div>`;
 }
 function tfaSamplePass() {
@@ -9253,7 +9104,7 @@ function tfaSmJump(webStep, phoneScreen) {
     if (webStep === 'cancelled') { tfaWebCancel(); return; }
     if (webStep === 'reset-timeout') { tfaStartResetDeadline(); tfaResetExpire(); return; }
     if (webStep === 'failed') { tfaApplyFailed('fail'); return; }
-    if (webStep === 'needs-rebind') { tfaPlan = 'pdf'; tfaCond.binding = 'other'; tfaStartWait('lost'); return; }
+    if (webStep === 'needs-rebind') { tfaCond.binding = 'other'; tfaStartWait('lost'); return; }
   }, 'sm');
   if (!phoneScreen) markCurrentPage('tfa:web-' + webStep);
 }
@@ -9273,12 +9124,9 @@ const TFA_PAGES = [
   ['5_050', 'replace-choose', '帳號已綁另一支手機：依「舊手機現在的狀況」選換綁方式', () => tfaJump({ binding:'other' }, () => tfaGo('replace-choose'))],
   ['5_051', 'use-other', '直接用已綁定的舊手機重設', () => tfaJump({ binding:'other' }, () => tfaGo('use-other'))],
   ['5_052', 'replace-approve', 'D1 換新手機、舊手機能用：在舊手機上核准（數字配對）', () => tfaJump({ binding:'other' }, () => tfaStartApprove())],
-  ['5_053', 'sms-send', 'D2 舊手機不能用、門號在新手機：傳送簡訊驗證碼', () => { tfaPlan = 'instant'; tfaJump({ binding:'other' }, () => tfaGo('sms-send')); }],
-  ['5_054', 'sms-code', 'D2：輸入簡訊驗證碼，立即換綁', () => { tfaPlan = 'instant'; tfaJump({ binding:'other' }, () => tfaSendCode('sms')); }],
   ['5_055', 'lost-send', 'D3 手機遺失：寄送驗證碼到原帳號 Email', () => tfaJump({ binding:'other' }, () => tfaGo('lost-send'))],
   ['5_056', 'lost-code', 'D3：輸入原 Email 的驗證碼', () => tfaJump({ binding:'other' }, () => tfaSendCode('lost'))],
-  ['5_057', 'wps', 'D3：2 分鐘內按路由器 WPS 按鈕，立即換綁（右側附原因說明）', () => { tfaPlan = 'instant'; tfaJump({ binding:'other' }, () => tfaStartWps()); }],
-  ['5_058', 'replace-done', '已更換信任手機，舊手機立即失效，接著繼續重設', () => tfaJump({ binding:'other' }, () => { tfa.replaceVia = 'wps'; tfaGo('replace-done'); })],
+  ['5_058', 'replace-done', '已更換信任手機，舊手機立即失效，接著繼續重設', () => tfaJump({ binding:'other' }, () => { tfa.replaceVia = 'approve'; tfaGo('replace-done'); })],
   ['5_059', 'replace-choose-restored', '新手機由備份還原：金鑰不在，帶到換綁選擇頁', () => tfaJump({ binding:'restored' }, () => { tfaGo('replace-choose'); markCurrentPage('tfa:replace-choose-restored'); })],
   ['5_060', 'create', '設定新的管理員使用者名稱與密碼', () => tfaGo('create')],
   ['5_061', 'faceid', '手機解鎖確認：Face ID（模擬系統畫面）', () => { tfaGo('create'); tfaFillSample(); tfaCreateSubmit(); }],
@@ -9302,14 +9150,14 @@ const TFA_PAGES = [
   ['5_091', 'sm-cancelled', 'App：請求已在 Site Manager 取消', () => { tfaSmJump('cancelled'); markCurrentPage('tfa:sm-cancelled'); }],
   ['5_092', 'sm-expired', 'App：掃到已逾時的 QR Code', () => { tfaSmJump('handoff-timeout'); tfaSmOpenApp(); markCurrentPage('tfa:sm-expired'); }],
   ['5_093', 'web-needs-rebind', 'Site Manager：App 判斷要先走 7 天換綁，結束這筆請求', () => tfaSmJump('needs-rebind')],
-  ['5_100', 'rescue-intro', 'D4 收不到原 Email：說明頁（PDF 原案等 7 天；立即方案用新 Email + WPS）', () => tfaJump({ binding:'other' }, () => tfaGo('rescue-intro'))],
+  ['5_100', 'rescue-intro', 'D4 收不到原 Email：說明頁（等 7 天）', () => tfaJump({ binding:'other' }, () => tfaGo('rescue-intro'))],
   ['5_101', 'rescue-reauth', 'D4：再次登入 ASUS 帳號後送出換綁申請（密碼空白或錯誤會留在本頁）', () => tfaJump({ binding:'other' }, () => tfaGo('rescue-reauth'))],
   ['5_102', 'rescue-email', 'D4：輸入新的 Email（PDF 原案在等待期結束後）', () => tfaJump({ binding:'other' }, () => tfaGo('rescue-email'))],
   ['5_103', 'rescue-code', 'D4：輸入新 Email 的驗證碼', () => tfaJump({ binding:'other' }, () => { tfa.rescueEmail = 'wang.new@example.com'; tfaSendCode('rescue'); })],
-  ['5_104', 'lost-waiting', 'D3／D4（PDF 原案）：換綁申請已送出，等待 7 天', () => { tfaPlan = 'pdf'; tfaJump({ binding:'other' }, () => tfaStartWait('lost')); }],
-  ['5_105', 'lost-ready', 'D3／D4（PDF 原案）：等待期結束，重新登入完成換綁', () => { tfaPlan = 'pdf'; tfaJump({ binding:'other' }, () => { tfa.lostVia = 'lost'; tfa.lostPending = true; tfa.lostReady = true; tfaGo('lost-ready'); }); }],
-  ['5_107', 'lost-expired', 'D3／D4（PDF 原案）：期滿超過 48 小時，申請失效，可重新送件', () => { tfaPlan = 'pdf'; tfaJump({ binding:'other' }, () => { tfa.lostVia = 'lost'; tfaWaitState('expired'); }); }],
-  ['5_106', 'lost-cancelled', 'D3／D4（PDF 原案）：舊手機取消了換綁申請', () => { tfaPlan = 'pdf'; tfaJump({ binding:'other' }, () => tfaGo('lost-cancelled')); }],
+  ['5_104', 'lost-waiting', 'D3／D4：換綁申請已送出，等待 7 天', () => { tfaJump({ binding:'other' }, () => tfaStartWait('lost')); }],
+  ['5_105', 'lost-ready', 'D3／D4：等待期結束，重新登入完成換綁', () => { tfaJump({ binding:'other' }, () => { tfa.lostVia = 'lost'; tfa.lostPending = true; tfa.lostReady = true; tfaGo('lost-ready'); }); }],
+  ['5_107', 'lost-expired', 'D3／D4：期滿超過 48 小時，申請失效，可重新送件', () => { tfaJump({ binding:'other' }, () => { tfa.lostVia = 'lost'; tfaWaitState('expired'); }); }],
+  ['5_106', 'lost-cancelled', 'D3／D4：舊手機取消了換綁申請', () => { tfaJump({ binding:'other' }, () => tfaGo('lost-cancelled')); }],
 ];
 TFA_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：')[0], 'twofa', act, 'tfa:' + sig, desc));
 
