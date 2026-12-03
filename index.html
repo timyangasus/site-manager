@@ -3993,6 +3993,7 @@ body {
   <div class="account-name">ASUS</div>
   <div class="account-email">asus123@gmail.com</div>
   <a class="account-change-email" href="#" onclick="closeAccountPanel(); goToAccountSettings(); return false;">帳號設定</a>
+  <a class="account-change-email tp-account-link" href="#" onclick="tpOpenFromAccount(); return false;">雙因驗證</a>
   <button class="account-logout-btn">Logout</button>
   <div class="account-footer">
     <div class="account-lang"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#888" stroke-width="1.5"/><path d="M12 3c-2.5 3-4 5.8-4 9s1.5 6 4 9M12 3c2.5 3 4 5.8 4 9s-1.5 6-4 9M3 12h18" stroke="#888" stroke-width="1.5"/></svg> Global / English</div>
@@ -7550,7 +7551,6 @@ tr.tfa-bt10-row.tfa-demo-hint td:first-child { box-shadow:inset 3px 0 0 #e0861b;
   <div id="tfa-dock">
     <button id="tfa-ctrl-tab" onclick="tfaToggleCtrl()">測試控制</button>
     <div id="tfa-ctrl"></div>
-    <div id="tp-portal"><div class="tp-portal-bar"><span class="tp-portal-dots"><i></i><i></i><i></i></span><span class="tp-portal-url">ASUS Portal（示範）</span></div><div id="tp-portal-body"></div></div>
     <div id="tfa-phone-wrap">
       <div id="tfa-phone">
         <div class="tfa-screen" id="tfa-screen">
@@ -9177,16 +9177,15 @@ TFA_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：
      - Portal：左邊是網頁、右邊是手機（手機當驗證器 App／收信）
      ════════════════════════════════════════════════════════════════════════ -->
 <style>
-#tp-portal { display:none; flex:1 1 560px; min-width:440px; max-width:720px; height:min(100%,780px); flex-direction:column; background:#fff; border:1px solid #cfd3da; border-radius:12px; box-shadow:0 14px 40px rgba(0,0,0,.14); overflow:hidden; color:#1c1c1e; font-family:-apple-system,'SF Pro Text','PingFang TC','Noto Sans TC',sans-serif; font-size:15px; }
-#tfa-stage.tp-portal-mode #tp-portal { display:flex; }
-.tp-portal-bar { display:flex; align-items:center; gap:10px; padding:10px 14px; background:#eceef2; border-bottom:1px solid #d9dce1; flex-shrink:0; }
-.tp-portal-dots { display:flex; gap:6px; } .tp-portal-dots i { width:11px; height:11px; border-radius:50%; background:#c7cad0; display:block; }
-.tp-portal-url { flex:1; background:#fff; border-radius:6px; padding:4px 12px; font-size:12.5px; color:#55585e; }
-#tp-portal-body { flex:1; overflow-y:auto; background:#f3f5f8; padding:22px 16px; }
-.tp-portal-inner { max-width:480px; margin:0 auto; background:#fff; border-radius:16px; box-shadow:0 4px 18px rgba(0,0,0,.07); padding:6px 4px 10px; }
-.tp-portal-inner .tfa-app { min-height:0; }
-.tp-portal-inner .tfa-footer { position:static; background:none; padding-bottom:18px; }
-.tp-portal-inner .tfa-h { margin-top:4px; }
+/* Portal：就是 Site Manager 本身，6_TOTP 的畫面以對話框浮在上面 */
+#tfa-web-card.tp-webcard { width:480px; padding:6px 4px 10px; position:relative; }
+#tfa-web-card.tp-webcard .tfa-app { min-height:0; }
+#tfa-web-card.tp-webcard .tfa-footer { position:static; background:none; padding-bottom:18px; }
+#tfa-web-card.tp-webcard .tfa-h { margin-top:4px; }
+#tfa-web-card.tp-webcard .tfa-web-close { z-index:2; }
+.tp-account-link { display:none; }
+body.tp-portal .tp-account-link { display:block; }
+body.tp-portal .account-change-email:not(.tp-account-link) { margin-bottom:6px; }
 /* 驗證器 App（手機） */
 .tp-auth { min-height:100%; background:#f2f2f7; padding:8px 16px 40px; display:flex; flex-direction:column; }
 .tp-auth-top { display:flex; align-items:baseline; justify-content:space-between; margin:10px 2px 14px; }
@@ -9318,10 +9317,43 @@ function tpRouterChip() { const r = tpRouter(); return `<div class="tfa-device" 
 
 // ── 畫面 ────────────────────────────────────────────────────────────────────
 const TP_SCREENS = {
+  // 6_005 Router App 首頁（入口：左上頭像）
+  'app-home'() {
+    const ic = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f6bdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    return `<div class="tfa-ah">
+      <div class="tfa-ah-top">
+        <div class="tfa-ah-avatar demo-hint-ring" style="cursor:pointer;outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('app-account')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f6bdb" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></div>
+        <div class="tfa-ah-title">首頁</div>
+      </div>
+      <div class="tfa-ah-dev">
+        <div class="tfa-ah-dev-l"><img src="${TFA_IMG}" alt="">ZenWiFi BT10</div>
+        <div class="tfa-ah-dev-m">LAN IP <b>192.168.50.1</b>網路名稱<b>ASUS/ASUS_5G/ASUS_6G</b></div>
+      </div>
+      <div class="tfa-ah-h">即時流量</div>
+      <div class="tfa-small" style="text-align:center;margin:30px 20px;">（示範：首頁內容省略，從左上角頭像進入帳號）</div>
+      <div class="tfa-ah-tabs">
+        <div class="tfa-ah-tab on">${ic('<path d="M4 11l8-7 8 7v9H4z"/>')}首頁</div>
+        <div class="tfa-ah-tab">${ic('<rect x="3" y="7" width="13" height="10" rx="1"/><rect x="13" y="4" width="7" height="14" rx="1.5"/>')}裝置</div>
+        <div class="tfa-ah-tab">${ic('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="12" cy="14" r="2.6"/>')}家庭</div>
+        <div class="tfa-ah-tab">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.4 2.8-.6.6 2.8 2.4 1.6-1.4 2.5 1.4 2.5-2.4 1.6-.6 2.8-2.8-.6L12 21.5l-1.6-2.4-2.8.6-.6-2.8-2.4-1.6L6 12.8 4.6 10.3 7 8.7l.6-2.8 2.8.6z"/>')}設定</div>
+      </div>
+    </div>`;
+  },
+  // 6_006 Router App 帳號頁（入口：雙因驗證）
+  'app-account'() {
+    return tpPage({ onLeft:"tpGo('app-home')", title:'帳號', body:`
+      <div style="text-align:center;margin:6px 0 16px;">
+        <div style="width:72px;height:72px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">${tfaI.user}</div>
+        <div style="font-weight:700;font-size:17px;">ASUS</div><div class="tfa-small">${TP_EMAIL}</div>
+      </div>
+      <button class="tfa-option demo-hint-ring" style="outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('sec-home')"><span>${tfaI.key}</span><span><div class="tfa-option-title">雙因驗證</div><div class="tfa-option-desc">${tpCond.tfaOn ? '已開啟' : '未開啟'}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>
+      <button class="tfa-option" onclick="tpToast('示範：帳號設定')"><span>${tfaI.user}</span><span><div class="tfa-option-title">帳號設定</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`,
+      footer: tpBtn('登出', "tpToast('示範：登出')", 'danger') });
+  },
   // 6_010 帳號安全（Router App 設定／Portal 帳號設定）
   'sec-home'() {
     const on = tpCond.tfaOn;
-    return tpPage({ left:'close', onLeft:"tpToast('示範：返回上一層設定')", body:`
+    return tpPage({ left:'close', onLeft:'tpExit()', title:'雙因驗證', body:`
       <div class="tfa-h">雙因驗證（TOTP）</div>
       <div class="tfa-p">用手機上的驗證器 App 產生 6 碼。重設路由器管理員密碼時需要它，<b>不需要原本的管理員密碼</b>。</div>
       ${on ? `<div class="tfa-banner ok">已開啟。重設路由器管理員密碼時，要輸入驗證器上的 6 碼。</div>`
@@ -9588,8 +9620,7 @@ function tpGo(screen) {
   tpCloseAuth(true);
   const html = TP_SCREENS[screen]();
   if (tp.origin === 'portal') {
-    const b = document.getElementById('tp-portal-body');
-    b.innerHTML = `<div class="tp-portal-inner">${html}</div>`; b.scrollTop = 0;
+    tpPortalPaint(html);
     tpRenderPhone();
   } else {
     const c = document.getElementById('tfa-content'), scr = document.getElementById('tfa-screen');
@@ -9609,21 +9640,39 @@ function tpAfter(screen) {
   }
   if (screen === 'rs-verify') tpRunVerify();
 }
+function tpPortalPaint(html, keepScroll) {
+  const card = document.getElementById('tfa-web-card'), ov = document.getElementById('tfa-web-overlay');
+  const top = card.scrollTop;
+  card.className = 'tfa-web-card tp-webcard';
+  card.innerHTML = `<button class="tfa-web-close" onclick="tpPortalClose()">&times;</button>${html}`;
+  card.scrollTop = keepScroll ? top : 0;
+  ov.classList.add('show');
+}
+function tpPortalClose() {
+  document.getElementById('tfa-web-overlay').classList.remove('show');
+  if (!tp) return;
+  tpTimers.forEach(clearTimeout); tpTimers = [];
+  tp.screen = 'portal-idle'; markCurrentPage('tp:portal-idle'); tpRenderControls();
+}
+function tpExit() { if (tp.origin === 'portal') tpPortalClose(); else tpGo('app-account'); }
+function tpOpenFromAccount() { closeAccountPanel(); tpGo('sec-home'); }
 // 同一個畫面重畫（步驟動畫用），不重置計時器
 function tpRepaint() {
   const html = TP_SCREENS[tp.screen]();
-  if (tp.origin === 'portal') document.getElementById('tp-portal-body').innerHTML = `<div class="tp-portal-inner">${html}</div>`;
+  if (tp.origin === 'portal') tpPortalPaint(html, true);
   else document.getElementById('tfa-content').innerHTML = html;
 }
 function tpStart(origin) {
   tpTeardown();
   tp = tpNew(origin); tpSkew = 0;
   const stage = document.getElementById('tfa-stage');
-  stage.className = 'show mode-app' + (origin === 'portal' ? ' tp-portal-mode' : '');
+  stage.className = 'show ' + (origin === 'portal' ? 'mode-sm' : 'mode-app');
+  document.body.classList.toggle('tp-portal', origin === 'portal');
   document.getElementById('page-login').classList.add('hidden');
   goPage('sitelist');
   tpAuthTicker = setInterval(tpTick, 1000);
-  tpGo('sec-home');
+  if (origin === 'portal') { tp.screen = 'portal-idle'; tpRenderPhone(); markCurrentPage('tp:portal-idle'); tpRenderControls(); }
+  else tpGo('app-home');
   requestAnimationFrame(tfaLayout);
 }
 function tpTeardown() {
@@ -9632,6 +9681,10 @@ function tpTeardown() {
   [tpResendTicker, tpAuthTicker].forEach(t => t && clearInterval(t)); tpResendTicker = tpAuthTicker = null;
   const n = document.getElementById('tfa-notif'); if (n) n.classList.remove('show');
   const s = document.getElementById('tfa-sheet'); if (s) { s.classList.remove('show'); s.innerHTML = ''; }
+  document.body.classList.remove('tp-portal');
+  const ov = document.getElementById('tfa-web-overlay'); if (ov) ov.classList.remove('show');
+  const card = document.getElementById('tfa-web-card'); if (card) card.className = 'tfa-web-card';
+  const ap = document.getElementById('account-panel'); if (ap && ap.classList.contains('show') && typeof closeAccountPanel === 'function') closeAccountPanel();
 }
 function tpStartEnable() { tp.flow = 'enable'; tpGo('en-reauth'); }
 function tpStartManage(a) { tp.flow = 'reissue'; tp.action = a; tp.totpErr = ''; tpGo('mg-verify'); }
@@ -9834,7 +9887,7 @@ function tpTick() {
   if (tp.origin === 'portal') tpRenderPhone();
   else if (tp.authOpen) { const s = document.getElementById('tfa-sheet'); if (s) s.innerHTML = `<div class="tp-sheet-full">${tpAuthHtml(true)}</div>`; }
   if (tp.screen === 'qr') {   // 倒數文字
-    const w = document.querySelector('#tp-portal-body .tfa-warn, #tfa-content .tfa-warn');
+    const w = document.querySelector('#tfa-web-card .tfa-warn, #tfa-content .tfa-warn');
     if (w) w.innerHTML = `QR 碼與金鑰<b>只顯示這一次</b>，${Math.floor(tp.qrLeft / 60)}:${String(tp.qrLeft % 60).padStart(2, '0')} 內有效，離開本頁就要重新取得。`;
   }
   const cc = document.getElementById('tp-c-code'); if (cc) { const sec = tp.pending && tp.pendingAdded ? tp.pending : tp.secret; cc.textContent = sec ? tpCurrent(sec) + '（' + tpLeftSec() + ' 秒）' : '—'; }
@@ -9842,8 +9895,8 @@ function tpTick() {
 
 // ── 測試控制 ────────────────────────────────────────────────────────────────
 const TP_PRESETS = [
-  ['A', '開啟雙因（已有 Email）', 'app', {}, null],
-  ['B', '開啟雙因（沒有 Email，先綁定）', 'app', { hasEmail:false }, null],
+  ['A', '開啟雙因（已有 Email）', 'app', {}, () => tpGo('sec-home')],
+  ['B', '開啟雙因（沒有 Email，先綁定）', 'app', { hasEmail:false }, () => tpGo('sec-home')],
   ['B2', '已開啟，再按開啟→改走換發', 'app', { tfaOn:true }, () => tpStartEnable()],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpRsStart()],
   ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, () => tpRsStart()],
@@ -9909,10 +9962,11 @@ function tpRenderControls() {
     <div class="tfa-c-sec"><div class="tfa-c-label">模擬事件</div><div class="tfa-c-events">${ev.join('')}</div></div>
     <div class="tfa-c-sec"><details><summary>操作說明與待確認事項</summary>
       <ol>
+        <li>入口（暫定，待 RD 確認）：Router App 左上頭像 → 帳號 → 雙因驗證；Portal 右上角 Account → 雙因驗證。</li>
         <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
         <li>重設密碼：先開啟雙因；重新登入 → 選路由器 → 連線（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
         <li>拿不到驗證碼：任何要輸入 6 碼的畫面都有入口；信箱 6 碼重新開啟，不設等待期。</li>
-        <li>Portal 起點：左邊網頁、右邊手機當驗證器；Router App 起點用「切到驗證器 App」。</li>
+        <li>Portal 起點：直接用 Site Manager，6_TOTP 畫面以對話框浮在上面，右邊手機當驗證器；Router App 起點用「切到驗證器 App」。</li>
         <li>驗證器 6 碼是示範演算法，只示範規則（30 秒一組、前後各 1 格、用過不再接受）。</li>
       </ol>
       <div class="tfa-c-label" style="margin-top:8px;">待確認的產品決策（spec 標註）</div>
@@ -9941,7 +9995,9 @@ registerFlow('totp', '6_TOTP',
 function tpJump(cond, origin, fn) { tpActivePreset = ''; tpCond = Object.assign({}, TP_COND_DEFAULT, cond || {}); tpStart(origin || 'app'); if (fn) fn(); }
 const tpToQr = (rc, origin) => () => tpJump({ tfaOn:rc }, origin, () => { tp.flow = rc ? 'recover' : 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); });
 const TP_PAGES = [
-  ['6_010', 'sec-home', '帳號安全：雙因驗證（TOTP）狀態與入口（Router App／Portal 設定頁）', null],
+  ['6_005', 'app-home', 'Router App 首頁：左上角頭像是帳號入口', null],
+  ['6_006', 'app-account', 'Router App 帳號頁：雙因驗證（未開啟／已開啟）', () => tpJump({}, 'app', () => tpGo('app-account'))],
+  ['6_010', 'sec-home', '雙因驗證頁：狀態與開啟／管理入口（Router App 與 Portal 共用）', () => tpJump({}, 'app', () => tpGo('sec-home'))],
   ['6_011', 'en-reauth', '開啟雙因：當下重新登入 ASUS 帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
   ['6_012', 'en-already', '已開啟雙因：不能重複開啟，改走換發', () => tpJump({ tfaOn:true }, 'app', () => tpGo('en-already'))],
   ['6_013', 'em-input', '帳號沒有 Email：先輸入並綁定（如 WeChat 登入）', () => tpJump({ hasEmail:false }, 'app', () => tpGo('em-input'))],
@@ -9975,7 +10031,8 @@ const TP_PAGES = [
   ['6_054', 'rc-qr', '拿不到驗證碼：新的 QR 碼與金鑰（只顯示這一次）', tpToQr(true)],
   ['6_055', 'rc-totp-confirm', '拿不到驗證碼：輸入新驗證器 6 碼，新密鑰啟用、舊密鑰作廢', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
   ['6_056', 'done-recover', '已換發新的驗證器（不設等待期），換發通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGo('done'); })],
-  ['6_070', 'sec-home@p', 'Portal：帳號安全頁（右邊手機當驗證器）', () => tpJump({}, 'portal')],
+  ['6_070', 'portal-idle', 'Portal（Site Manager）：右上角 Account → 雙因驗證（右邊手機當驗證器）', () => tpJump({}, 'portal')],
+  ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
   ['6_071', 'qr@p', 'Portal：QR 碼在網頁上，用右邊手機的驗證器掃描', () => { tpToQr(false, 'portal')(); }],
   ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
