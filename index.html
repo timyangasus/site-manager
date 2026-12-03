@@ -4391,7 +4391,8 @@ function resetCurrentDemoFlow() {
 //   4_010  Floor Planner Desktop App（獨立桌面應用，非 ASUS Site Manager）
 //   4_011  同 4_010，Save 選單改英文 + 右上角 Sign in 按鈕
 //
-//   5_xxx  5_TWO_FA：路由器管理員帳密重設（見檔案最後的 tfa 模組）
+//   5_xxx  5_TWO_FA：路由器管理員帳密重設（信任手機版，見 tfa 模組）
+//   6_xxx  6_TOTP：標準 TOTP 雙因驗證（開啟／重設密碼／拿不到驗證碼，見 tp 模組）
 //
 // registerPage(code, label, flow, activate?, signature?): flow is reset via
 // switchDemoFlow() first (so leftover state from wherever you were is cleared
@@ -7549,6 +7550,7 @@ tr.tfa-bt10-row.tfa-demo-hint td:first-child { box-shadow:inset 3px 0 0 #e0861b;
   <div id="tfa-dock">
     <button id="tfa-ctrl-tab" onclick="tfaToggleCtrl()">測試控制</button>
     <div id="tfa-ctrl"></div>
+    <div id="tp-portal"><div class="tp-portal-bar"><span class="tp-portal-dots"><i></i><i></i><i></i></span><span class="tp-portal-url">ASUS Portal（示範）</span></div><div id="tp-portal-body"></div></div>
     <div id="tfa-phone-wrap">
       <div id="tfa-phone">
         <div class="tfa-screen" id="tfa-screen">
@@ -8893,7 +8895,7 @@ function tfaCloseKb() { const s = document.getElementById('tfa-screen'); if (s) 
 document.addEventListener('focusin', e => {
   const t = e.target;
   if (!t.closest || !t.closest('#tfa-content') || t.tagName !== 'INPUT' || t.readOnly) return;
-  if (t.id === 'tfa-code-input') return;   // 驗證碼走通知自動填入，不擋畫面
+  if (t.id === 'tfa-code-input' || t.id === 'tp-code-input') return;   // 驗證碼走通知自動填入，不擋畫面
   document.getElementById('tfa-screen').classList.add('kb');
   setTimeout(() => t.scrollIntoView({ block:'center', behavior:'smooth' }), 30);
 });
@@ -9163,9 +9165,821 @@ TFA_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：
 
 // 這個檔案是 2FA 專用版：一打開就直接進 5_TWO_FA（其他流程仍可從 FLOW 下拉選單切換）
 (function () {
-  const open = () => { document.getElementById('demo-flow-select').value = 'twofa'; switchDemoFlow('twofa'); };
+  const open = () => { document.getElementById('demo-flow-select').value = 'totp'; switchDemoFlow('totp'); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else open();
 })();
+</script>
+<!-- ════════════════════════════════════════════════════════════════════════
+     6_TOTP：標準 TOTP 雙因驗證（開啟 → 重設管理員密碼 → 拿不到驗證碼）
+     依「忘記密碼重設_標準TOTP摘要版.pdf」製作。所有函式／id 以 tp 為前綴；
+     畫面骨架與 class 沿用 5_TWO_FA（#tfa-stage、.tfa-*），但狀態與流程完全獨立。
+     - Router App：手機外框置中，左側是測試控制（非產品畫面）
+     - Portal：左邊是網頁、右邊是手機（手機當驗證器 App／收信）
+     ════════════════════════════════════════════════════════════════════════ -->
+<style>
+#tp-portal { display:none; flex:1 1 560px; min-width:440px; max-width:720px; height:min(100%,780px); flex-direction:column; background:#fff; border:1px solid #cfd3da; border-radius:12px; box-shadow:0 14px 40px rgba(0,0,0,.14); overflow:hidden; color:#1c1c1e; font-family:-apple-system,'SF Pro Text','PingFang TC','Noto Sans TC',sans-serif; font-size:15px; }
+#tfa-stage.tp-portal-mode #tp-portal { display:flex; }
+.tp-portal-bar { display:flex; align-items:center; gap:10px; padding:10px 14px; background:#eceef2; border-bottom:1px solid #d9dce1; flex-shrink:0; }
+.tp-portal-dots { display:flex; gap:6px; } .tp-portal-dots i { width:11px; height:11px; border-radius:50%; background:#c7cad0; display:block; }
+.tp-portal-url { flex:1; background:#fff; border-radius:6px; padding:4px 12px; font-size:12.5px; color:#55585e; }
+#tp-portal-body { flex:1; overflow-y:auto; background:#f3f5f8; padding:22px 16px; }
+.tp-portal-inner { max-width:480px; margin:0 auto; background:#fff; border-radius:16px; box-shadow:0 4px 18px rgba(0,0,0,.07); padding:6px 4px 10px; }
+.tp-portal-inner .tfa-app { min-height:0; }
+.tp-portal-inner .tfa-footer { position:static; background:none; padding-bottom:18px; }
+.tp-portal-inner .tfa-h { margin-top:4px; }
+/* 驗證器 App（手機） */
+.tp-auth { min-height:100%; background:#f2f2f7; padding:8px 16px 40px; display:flex; flex-direction:column; }
+.tp-auth-top { display:flex; align-items:baseline; justify-content:space-between; margin:10px 2px 14px; }
+.tp-auth-top b { font-size:26px; } .tp-auth-top small { color:#8a8d93; font-size:11.5px; }
+.tp-auth-card { background:#fff; border-radius:14px; padding:14px 16px; margin-bottom:12px; display:flex; align-items:center; gap:12px; cursor:pointer; }
+.tp-auth-card:active { background:#f4f6f9; }
+.tp-auth-name { font-size:13px; color:#6c6f75; } .tp-auth-name b { color:#1c1c1e; }
+.tp-auth-code { font-size:34px; font-weight:600; letter-spacing:3px; color:#2f6bdb; font-variant-numeric:tabular-nums; }
+.tp-auth-tag { display:inline-block; font-size:10.5px; color:#b8650e; background:#fff1dc; border-radius:5px; padding:0 6px; margin-left:6px; }
+.tp-auth-ring { margin-left:auto; flex-shrink:0; }
+.tp-auth-empty { text-align:center; color:#8a8d93; margin:40px 0 18px; font-size:14px; }
+.tp-auth-hint { color:#8a8d93; font-size:12px; text-align:center; margin-top:6px; }
+.tp-auth-back { margin-top:auto; padding-top:18px; }
+.tp-key { font-family:'SF Mono','Menlo',monospace; font-size:15px; letter-spacing:1px; word-break:break-all; text-align:center; background:#f4f6f9; border-radius:10px; padding:10px 8px; }
+.tp-qr { width:190px; height:190px; margin:6px auto 12px; border:1px solid #e3e6eb; border-radius:12px; padding:8px; background:#fff; }
+.tp-sheet-full { position:absolute; inset:0; z-index:32; background:#f2f2f7; overflow-y:auto; padding-top:54px; }
+</style>
+<script>
+// ── 6_TOTP 資料與狀態 ───────────────────────────────────────────────────────
+const TP_EMAIL = 'asus123@gmail.com';
+const TP_EMAIL_MASK = 'as****@gmail.com';
+const TP_ROUTERS = [
+  { name:'ZenWiFi BT10', mac:'A1:5C:7E' },
+  { name:'GT-AXE16000_Main', mac:'3F:20:B8' },
+  { name:'ZenWiFi BT8', mac:'9D:44:02' },
+];
+const TP_COND_DEFAULT = { hasEmail:true, tfaOn:false, loginOk:true, result:'auto' };
+const TP_COND_OPTIONS = {
+  hasEmail: { label:'帳號 Email', opts:[[true,'已有（VIP／Google／Apple 等）'],[false,'沒有（需先綁定）']] },
+  tfaOn:    { label:'雙因驗證', opts:[[false,'未開啟'],[true,'已開啟']] },
+  loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'密碼錯誤']] },
+  result:   { label:'雲端回應', opts:[['auto','依輸入的 6 碼判斷'],['code_invalid','code_invalid'],['locked','locked'],['ip_mismatch','ip_mismatch（Portal）'],['invalid','invalid'],['timeout','雲端逾時']] },
+};
+let tpCond = Object.assign({}, TP_COND_DEFAULT);
+let tp = null;
+let tpTimers = [], tpNotifTimer = null, tpToastTimer = null, tpResendTicker = null, tpAuthTicker = null, tpQrTimer = null;
+const tpEsc = tfaEsc;
+function tpLater(fn, ms) { tpTimers.push(setTimeout(fn, ms)); }
+function tpNew(origin) {
+  return {
+    origin, screen:'', flow:'enable', action:'reissue',
+    secret: tpCond.tfaOn ? tpMakeSecret() : '', authAdded: !!tpCond.tfaOn, pending:'', pendingAdded:false, qrLeft:600,
+    used:[], fails:0, email: tpCond.hasEmail ? TP_EMAIL : '', emailNew:false,
+    code:'', codePurpose:'', codeExpired:false, codeTries:0, resendLeft:0, codeErr:'', demoWrongCode:false,
+    router:0, deny:'', rsPass:'Home2026bt10', rsPass2:'Home2026bt10', rsErr:'', totpErr:'', authOpen:false,
+  };
+}
+function tpMakeSecret() { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let s = ''; for (let i = 0; i < 32; i++) s += a[Math.floor(Math.random() * 32)]; return s; }
+function tpFmtKey(s) { return s.replace(/(.{4})/g, '$1 ').trim(); }
+function tpMaskedEmail() {
+  const e = tp.email || TP_EMAIL; const [u, d] = e.split('@');
+  return e === TP_EMAIL ? TP_EMAIL_MASK : u.slice(0, 2) + '****@' + (d || '');
+}
+// 示範用 TOTP：每 30 秒一組，前後各 1 格有效，用過的不再接受（不是真的 HMAC-SHA1，只用來示範規則）
+let tpSkew = 0;   // 示範用：快轉驗證器時間（毫秒）
+function tpNow() { return Date.now() + tpSkew; }
+function tpStep(off) { return Math.floor(tpNow() / 30000) + (off || 0); }
+function tpCodeAt(secret, step) {
+  let h = 2166136261; const s = secret + ':' + step;
+  for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  h = (h ^ (h >>> 13)) >>> 0; h = Math.imul(h, 0x5bd1e995) >>> 0;
+  return String(h % 1000000).padStart(6, '0');
+}
+function tpCurrent(secret) { return tpCodeAt(secret, tpStep(0)); }
+function tpLeftSec() { return 30 - Math.floor((tpNow() / 1000) % 30); }
+function tpFastForward() { tpSkew += tpLeftSec() * 1000 + 300; tpTick(); tpRenderControls(); tpToast('（示範）驗證器已換下一組 6 碼'); }
+function tpIsUsed(secret) { return tp.used.includes(secret + ':' + tpStep(0)); }
+function tpCheck(secret, code) {
+  if (!secret) return { ok:false };
+  for (const o of [-1, 0, 1]) {
+    const st = tpStep(o);
+    if (tpCodeAt(secret, st) === code) { const key = secret + ':' + st; return tp.used.includes(key) ? { ok:false, used:true } : { ok:true, key }; }
+  }
+  return { ok:false };
+}
+function tpVal(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+// ── 版面 ────────────────────────────────────────────────────────────────────
+function tpPage(o) {
+  const left = o.left === 'close' ? tfaI.close : tfaI.back;
+  return `<div class="tfa-app">
+    <div class="tfa-nav"><button class="tfa-nav-btn" onclick="${o.onLeft || "tpGo('sec-home')"}">${left}</button>
+      <div class="tfa-nav-title">${o.title || '帳號安全'}</div><span class="tfa-nav-spacer"></span></div>
+    <div class="tfa-body">${o.body}</div>
+    ${o.footer ? `<div class="tfa-footer">${o.footer}</div>` : ''}
+  </div>`;
+}
+function tpHero(icon, tone) { return tfaHero(icon, tone); }
+function tpBtn(l, c, k) { return tfaBtn(l, c, k); }
+function tpPw(id, ph, val) {
+  return `<div class="tfa-field-wrap"><input class="tfa-field" type="password" id="${id}" placeholder="${ph}" value="${tpEsc(val || '')}" autocomplete="off">
+    <button class="tfa-eye" type="button" onclick="tfaToggleEye(this)">${tfaI.eyeOff}</button></div>`;
+}
+function tpAccountConfirm(id) {
+  return `<div class="tfa-device" style="margin-bottom:4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
+      <div><div class="tfa-device-name" style="font-size:15px;">${TP_EMAIL}</div><div class="tfa-device-sub">ASUS 帳號</div></div></div>
+    <div class="tfa-field-label">ASUS 帳號密碼</div>
+    ${tpPw(id, 'ASUS 帳號密碼', 'demo1234')}
+    <div class="tfa-err" id="${id}-err"></div>`;
+}
+function tpPwCheck(id) {
+  const err = document.getElementById(id + '-err'), f = document.getElementById(id);
+  const fail = m => { if (err) err.textContent = m; if (f) f.classList.add('err'); return false; };
+  if (f) f.classList.remove('err');
+  if (!tpVal(id)) return fail('請輸入 ASUS 帳號密碼。');
+  if (!tpCond.loginOk) return fail('ASUS 帳號或密碼錯誤，請再試一次。');
+  if (err) err.textContent = '';
+  return true;
+}
+function tpCodeBox(id, err) {
+  return `<div class="tfa-code${err ? ' err' : ''}" id="${id}"><div class="tfa-code-boxes" id="${id}-boxes">${'<div></div>'.repeat(6)}</div>
+    <input id="${id}-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="tpCodeInput(this)"></div>`;
+}
+function tpCodeInput(el) {
+  el.value = el.value.replace(/\D/g, '').slice(0, 6);
+  const boxes = el.parentElement.querySelectorAll('.tfa-code-boxes div');
+  boxes.forEach((b, i) => { b.textContent = el.value[i] || ''; b.classList.toggle('cur', i === el.value.length); });
+  const e = document.getElementById('tp-code-err'); if (e && e.textContent) { e.textContent = ''; el.parentElement.classList.remove('err'); }
+}
+function tpFillCode(code) {
+  const el = document.getElementById('tp-code-input');
+  if (!el) { tpToast('（示範）6 碼是 ' + code); return false; }
+  el.value = code; tpCodeInput(el); return true;
+}
+function tpErr(m) { tp.totpErr = m; const e = document.getElementById('tp-code-err'); if (e) e.textContent = m; const c = document.getElementById('tp-code'); if (c) c.classList.add('err'); }
+function tpRouter() { return TP_ROUTERS[tp.router]; }
+function tpRouterChip() { const r = tpRouter(); return `<div class="tfa-device" style="margin-top:2px;"><img src="${TFA_IMG}" alt=""><div><div class="tfa-device-name">${tpEsc(r.name)}</div><div class="tfa-device-sub">MAC 後 6 碼 ${r.mac}</div></div></div>`; }
+
+// ── 畫面 ────────────────────────────────────────────────────────────────────
+const TP_SCREENS = {
+  // 6_010 帳號安全（Router App 設定／Portal 帳號設定）
+  'sec-home'() {
+    const on = tpCond.tfaOn;
+    return tpPage({ left:'close', onLeft:"tpToast('示範：返回上一層設定')", body:`
+      <div class="tfa-h">雙因驗證（TOTP）</div>
+      <div class="tfa-p">用手機上的驗證器 App 產生 6 碼。重設路由器管理員密碼時需要它，<b>不需要原本的管理員密碼</b>。</div>
+      ${on ? `<div class="tfa-banner ok">已開啟。重設路由器管理員密碼時，要輸入驗證器上的 6 碼。</div>`
+           : `<div class="tfa-banner info">尚未開啟。沒有開啟的帳號，無法用 6 碼重設路由器管理員密碼。</div>`}
+      <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定（開啟時會先請你綁定）'}</div></div>
+      <div class="tfa-info">為什麼要信箱：拿不到密鑰時，信箱是唯一的線上管道；所有通知也寄到這裡。</div>`,
+      footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
+            + tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text') });
+  },
+  // 6_011 開啟：當下重新登入
+  'en-reauth'() { return tpReauth('重新登入 ASUS 帳號', '開啟雙因驗證前，要當下重新登入一次，舊的登入狀態不接受。', "tpGo('sec-home')"); },
+  // 6_012 已開啟 → 改走換發
+  'en-already'() {
+    return tpPage({ onLeft:"tpGo('sec-home')", body:`
+      ${tpHero('check', 'green')}
+      <div class="tfa-h">已經開啟雙因驗證</div>
+      <div class="tfa-p">這個帳號已開啟，不能重複開啟。要換新手機或換驗證器，請改走「換發」。</div>`,
+      footer: tpBtn('換發驗證器', "tpStartManage('reissue')") + tpBtn('返回', "tpGo('sec-home')", 'text') });
+  },
+  // 6_013 沒有 Email：先輸入並綁定
+  'em-input'() {
+    return tpPage({ onLeft:"tpGo('en-reauth')", body:`
+      ${tpHero('mail', 'blue')}
+      <div class="tfa-h">先綁定一個 Email</div>
+      <div class="tfa-p">你的帳號還沒有已驗證的 Email。信箱是拿不到密鑰時唯一的線上管道，所有通知也會寄到這裡。</div>
+      <div class="tfa-field-label">Email</div>
+      <input class="tfa-field" id="tp-email" type="email" value="${tpEsc(tp.emailDraft || 'wang.xm@example.com')}" autocomplete="off">
+      <div class="tfa-err" id="tp-email-err"></div>`,
+      footer: tpBtn('寄送驗證碼', 'tpEmailSubmit()') });
+  },
+  // 6_014 寄送驗證碼到信箱
+  'em-send'() {
+    const rc = tp.flow !== 'enable';
+    return tpPage({ onLeft: rc ? "tpGo('rc-reauth')" : "tpGo('en-reauth')", body:`
+      ${tpHero('mail', 'blue')}
+      <div class="tfa-h">驗證帳號 Email</div>
+      <div class="tfa-p">我們會寄 6 位數驗證碼到帳號綁定的 Email。${rc ? '驗證後才能' + (tp.action === 'disable' ? '關閉雙因驗證。' : '重新開啟，舊密鑰作廢。') : '驗證後才會產生密鑰。'}</div>
+      <div class="tfa-card" style="text-align:center;font-size:18px;font-weight:600;">${tpMaskedEmail()}</div>
+      <div class="tfa-small">驗證碼 10 分鐘內有效、只能用一次、輸入錯 5 次作廢。</div>`,
+      footer: tpBtn('寄送驗證碼', `tpSendCode('${rc ? 'recover' : 'enable'}')`) });
+  },
+  // 6_015 輸入信箱 6 碼
+  'em-code'() {
+    const rc = tp.flow !== 'enable', cd = tp.resendLeft > 0;
+    const back = tp.codePurpose === 'bind' ? "tpGo('em-input')" : "tpGo('em-send')";
+    return tpPage({ onLeft: back, body:`
+      <div class="tfa-h">輸入 6 位數驗證碼</div>
+      <div class="tfa-p">驗證碼已寄到 <b>${tpEsc(tp.codePurpose === 'bind' ? tpMaskedNew() : tpMaskedEmail())}</b>，10 分鐘內有效。</div>
+      ${tpCodeBox('tp-code', tp.codeErr)}
+      <div class="tfa-err" id="tp-code-err">${tp.codeErr}</div>
+      <button class="tfa-btn tfa-btn-text" id="tp-resend" style="width:auto;padding:0;" ${cd ? 'disabled' : ''} onclick="tpResendCode()">${cd ? `重新寄送（${tp.resendLeft} 秒）` : '沒收到？重新寄送'}</button>`,
+      footer: tpBtn('驗證', 'tpVerifyEmailCode()') });
+  },
+  // 6_016 QR 碼與文字金鑰（只顯示這一次）
+  qr() {
+    const rc = tp.flow !== 'enable';
+    const app = tp.origin === 'app';
+    const m = Math.floor(tp.qrLeft / 60), s = String(tp.qrLeft % 60).padStart(2, '0');
+    return tpPage({ onLeft: "tpToast('離開就要重新取得新的 QR 碼')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
+      <div class="tfa-h">用驗證器掃描 QR 碼</div>
+      <div class="tfa-p">${app ? '同一支手機：按「加入驗證器」，或複製文字金鑰到驗證器 App。' : '用手機上的驗證器 App 掃描，或輸入文字金鑰。'}</div>
+      <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
+      <div class="tp-key">${tpFmtKey(tp.pending)}</div>
+      <div class="tfa-warn" style="margin-top:12px;">QR 碼與金鑰<b>只顯示這一次</b>，${m}:${s} 內有效，離開本頁就要重新取得。</div>`,
+      footer: (app ? tpBtn('加入驗證器', 'tpOpenAuth(true)') : '')
+            + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
+  },
+  'qr-expired'() {
+    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
+      ${tpHero('clock', 'amber')}
+      <div class="tfa-h">密鑰已逾時</div>
+      <div class="tfa-p">10 分鐘內沒有完成，這組待啟用的密鑰已作廢，帳號設定沒有變更。請重新開始。</div>`,
+      footer: tpBtn('重新開始', tp.flow === 'enable' ? 'tpStartEnable()' : "tpGo('rc-choose')") + tpBtn('返回', "tpGo('sec-home')", 'text') });
+  },
+  // 6_017 輸入驗證器 6 碼（啟用）
+  'totp-confirm'() {
+    const rc = tp.flow !== 'enable';
+    return tpPage({ onLeft:"tpGo('qr')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
+      <div class="tfa-h">輸入驗證器上的 6 碼</div>
+      <div class="tfa-p">打開驗證器 App，輸入 ASUS 目前顯示的 6 位數。${tp.origin === 'portal' ? '（右邊的手機就是驗證器）' : ''}</div>
+      ${tpCodeBox('tp-code', tp.totpErr)}
+      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
+      <div class="tfa-small">6 碼正確後，${rc ? '新密鑰才會啟用，舊密鑰同時作廢。' : '才會啟用雙因，新綁的 Email 也在這時寫入。'}</div>`,
+      footer: tpBtn(rc ? '確認並換發' : '確認並開啟', 'tpConfirmSubmit()') });
+  },
+  done() {
+    const rc = tp.flow !== 'enable';
+    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
+      ${tpHero('check', 'green')}
+      <div class="tfa-h">${rc ? '已換發新的驗證器' : '雙因驗證已開啟'}</div>
+      <ul class="tfa-list">
+        ${!rc && tp.emailNew ? `<li><span class="tfa-num">✓</span><span>Email ${tpMaskedEmail()} 已綁定</span></li>` : ''}
+        <li><span class="tfa-num">✓</span><span>${rc ? '新密鑰已啟用，舊密鑰已作廢（不設等待期）' : '密鑰已啟用'}</span></li>
+        <li><span class="tfa-num">✓</span><span>${rc ? '換發' : '開啟'}通知信已寄到 ${tpMaskedEmail()}${rc ? '' : '（附非本人操作說明）'}</span></li>
+      </ul>
+      <div class="tfa-info"><b>建議開啟驗證器的雲端備份</b>：換手機時直接還原，就不用走「拿不到驗證碼」。</div>`,
+      footer: tpBtn('完成', "tpGo('sec-home')") + tpBtn('重設路由器管理員密碼', 'tpRsStart()', 'text') });
+  },
+  'off-done'() {
+    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
+      ${tpHero('check', 'green')}
+      <div class="tfa-h">雙因驗證已關閉</div>
+      <div class="tfa-p">密鑰已作廢。關閉後無法用 6 碼重設路由器管理員密碼，通知信已寄到 ${tpMaskedEmail()}。</div>`,
+      footer: tpBtn('完成', "tpGo('sec-home')") });
+  },
+  // 6_020 管理（已開啟）
+  manage() {
+    const opt = (icon, t, d, c) => `<button class="tfa-option" onclick="${c}"><span>${tfaI[icon]}</span><span><div class="tfa-option-title">${t}</div><div class="tfa-option-desc">${d}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
+    return tpPage({ onLeft:"tpGo('sec-home')", title:'管理驗證器', body:`
+      <div class="tfa-h">雙因驗證已開啟</div>
+      <div class="tfa-p">還拿得到驗證器時：重新登入加上驗證器 6 碼，就能換發或關閉。</div>
+      ${opt('phone', '換發驗證器', '換新手機或換驗證器；舊密鑰作廢', "tpStartManage('reissue')")}
+      ${opt('warn', '關閉雙因驗證', '關閉後無法用 6 碼重設路由器管理員密碼', "tpStartManage('disable')")}
+      <div style="text-align:center;margin-top:6px;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`,
+      footer: tpBtn('返回', "tpGo('sec-home')", 'text') });
+  },
+  // 6_021 換發／關閉：重新登入 + 驗證器 6 碼
+  'mg-verify'() {
+    const dis = tp.action === 'disable';
+    return tpPage({ onLeft:"tpGo('manage')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
+      <div class="tfa-h">確認是你本人</div>
+      <div class="tfa-p">重新登入 ASUS 帳號，並輸入驗證器上目前的 6 碼。</div>
+      ${tpAccountConfirm('tp-mg-pass')}
+      <div class="tfa-field-label">驗證器 6 碼</div>
+      ${tpCodeBox('tp-code', tp.totpErr)}
+      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
+      <div style="text-align:center;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`,
+      footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgSubmit()') });
+  },
+
+  // ── 重設路由器管理員密碼 ──
+  'rs-need-2fa'() {
+    return tpPage({ onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
+      ${tpHero('warn', 'amber')}
+      <div class="tfa-h">尚未開啟雙因驗證</div>
+      <div class="tfa-p">重設路由器管理員密碼需要驗證器 6 碼。請先開啟雙因驗證，之後就能不用原密碼重設。</div>`,
+      footer: tpBtn('開啟雙因驗證', 'tpStartEnable()') + tpBtn('返回', "tpGo('sec-home')", 'text') });
+  },
+  'rs-intro'() {
+    return tpPage({ onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
+      ${tpHero('key', 'blue')}
+      <div class="tfa-h">重設路由器管理員密碼</div>
+      <div class="tfa-p">不需要記得原本的管理員密碼。</div>
+      <ul class="tfa-list">
+        <li><span class="tfa-num">1</span><span>重新登入 ASUS 帳號，選擇要重設的路由器</span></li>
+        <li><span class="tfa-num">2</span><span>輸入新密碼，以及驗證器上的 6 碼</span></li>
+        <li><span class="tfa-num">3</span><span>雲端確認 6 碼後，路由器才會寫入新密碼</span></li>
+      </ul>
+      <div class="tfa-info">${tp.origin === 'app' ? 'Router App 在區網內直連路由器，手機要和路由器在同一個區網。' : 'Portal 經雲端連線：登入帳號時的網路，要和路由器所在的網路是<b>同一個 WAN IP</b>。'}</div>`,
+      footer: tpBtn('開始', "tpGo('rs-reauth')") });
+  },
+  'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '重設前要當下重新登入，雲端會記下這次登入的網路位置。', "tpGo('rs-intro')"); },
+  'rs-pick'() {
+    const row = (r, i) => `<button class="tfa-option" style="${tp.router === i ? 'border-color:#2f6bdb;background:#f3f8ff;' : ''}" onclick="tp.router=${i};tpGo('rs-pick')"><span><img src="${TFA_IMG}" alt="" style="width:36px;height:36px;object-fit:contain;"></span><span><div class="tfa-option-title">${r.name}</div><div class="tfa-option-desc">MAC 後 6 碼 ${r.mac}</div></span><span class="tfa-option-chev">${tp.router === i ? '✓' : ''}</span></button>`;
+    return tpPage({ onLeft:"tpGo('rs-reauth')", title:'重設管理員密碼', body:`
+      <div class="tfa-h">選擇要重設的路由器</div>
+      <div class="tfa-p">用名稱和 MAC 後 6 碼確認是哪一台。</div>
+      ${TP_ROUTERS.map(row).join('')}`,
+      footer: tpBtn('連線到這台路由器', "tpGo('rs-connect')") });
+  },
+  'rs-connect'() {
+    const rows = tp.origin === 'portal'
+      ? ['經雲端 tunnel 連到路由器', 'remote login（現行流程，不改）', '取得路由器管理工作階段']
+      : ['區網內直連路由器（HTTPS 驗證路由器身分）', 'remote login（現行流程，不改）', '取得路由器管理工作階段'];
+    const st = tp.connStep || 0;
+    return tpPage({ left:'close', onLeft:"tpGo('rs-pick')", title:'重設管理員密碼', body:`
+      ${tpRouterChip()}
+      <div class="tfa-h">正在連線…</div>
+      <ul class="tfa-steps">${rows.map((r, i) => `<li class="${i < st ? 'done' : i === st ? 'active' : ''}"><span class="tfa-step-ic">${i < st ? tfaI.checkSm : i === st ? '<div class="tfa-spinner sm"></div>' : '<div class="tfa-dot"></div>'}</span>${r}</li>`).join('')}</ul>`,
+      footer: '' });
+  },
+  'rs-form'() {
+    return tpPage({ onLeft:"tpGo('rs-pick')", title:'重設管理員密碼', body:`
+      ${tpRouterChip()}
+      <div class="tfa-h">設定新密碼</div>
+      <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.rsPass)}
+      <div class="tfa-field-label">再輸入一次</div>${tpPw('tp-rs-pass2', '再輸入一次', tp.rsPass2)}
+      <div class="tfa-err" id="tp-rs-err">${tp.rsErr}</div>
+      <div class="tfa-field-label">驗證器 6 碼</div>
+      ${tpCodeBox('tp-code', tp.totpErr)}
+      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
+      <div style="text-align:center;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`,
+      footer: tpBtn('重設密碼', 'tpRsSubmit()') });
+  },
+  'rs-verify'() {
+    const rows = ['路由器確認請求來源（' + (tp.origin === 'portal' ? 'tunnel 專用入口' : '主區網') + '）', '雲端驗證 6 碼與帳號歸屬', '寫入新密碼、清除所有登入'];
+    const st = tp.vStep || 0;
+    return tpPage({ left:'close', onLeft:"tpToast('處理中，請稍候')", title:'重設管理員密碼', body:`
+      ${tpRouterChip()}
+      <div class="tfa-h">處理中…</div>
+      <ul class="tfa-steps">${rows.map((r, i) => `<li class="${i < st ? 'done' : i === st ? 'active' : ''}"><span class="tfa-step-ic">${i < st ? tfaI.checkSm : i === st ? '<div class="tfa-spinner sm"></div>' : '<div class="tfa-dot"></div>'}</span>${r}</li>`).join('')}</ul>
+      <div class="tfa-small">雲端拒絕或逾時，新密碼就不會寫入。</div>`,
+      footer: '' });
+  },
+  'rs-done'() {
+    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
+      ${tpHero('check', 'green')}
+      <div class="tfa-h">管理員密碼已重設</div>
+      ${tpRouterChip()}
+      <ul class="tfa-list">
+        <li><span class="tfa-num">✓</span><span>新密碼已寫入路由器</span></li>
+        <li><span class="tfa-num">✓</span><span>所有舊的登入（含 refresh token）已清除</span></li>
+        <li><span class="tfa-num">✓</span><span>核准通知已寄到 ${tpMaskedEmail()}，內容包含是哪一台路由器</span></li>
+      </ul>
+      <div class="tfa-info">路由器會短暫重啟服務並同步 AiMesh。這組 6 碼已用過，不能再次使用。</div>`,
+      footer: tpBtn('完成', "tpGo('sec-home')") });
+  },
+  'rs-denied'() {
+    const d = {
+      code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確', p:'請確認驗證器顯示的是 ASUS 這一組，並等它換下一組再輸入；用過的 6 碼不能再用。', btn:['重新輸入', "tpGo('rs-form')"] },
+      locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'錯誤次數過多，或這台路由器正在處理另一筆請求（忙線鎖）。請稍後再試。', btn:['返回', "tpGo('sec-home')"] },
+      ip_mismatch:{ icon:'wifi', tone:'amber', t:'網路位置不一致', p:'Portal 經雲端連線時，登入帳號的網路要和路由器所在的網路是同一個 WAN IP。請改在路由器所在的網路操作，或改用 Router App（區網直連）。', btn:['返回', "tpGo('sec-home')"] },
+      invalid:{ icon:'error', tone:'red', t:'驗證未通過', p:'帳號歸屬或登入票已失效，請重新登入後再試一次。', btn:['重新登入', "tpGo('rs-reauth')"] },
+      timeout:{ icon:'clock', tone:'amber', t:'雲端沒有回應', p:'雲端沒有及時回覆，為了安全，新密碼沒有寫入。', btn:['再試一次', "tpGo('rs-form')"] },
+    }[tp.deny] || {};
+    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", title:'重設失敗', body:`
+      ${tpHero(d.icon, d.tone)}
+      <div class="tfa-h">${d.t}</div>
+      ${tpRouterChip()}
+      <div class="tfa-p">${d.p}</div>
+      <div class="tfa-info">路由器的管理員密碼<b>沒有變更</b>。拒絕代碼：<b>${tp.deny}</b></div>`,
+      footer: tpBtn(d.btn[0], d.btn[1]) + tpBtn('拿不到驗證碼？', "tpGo('rc-choose')", 'text') });
+  },
+
+  // ── 拿不到驗證碼：信箱 6 碼重新開啟 ──
+  'rc-choose'() {
+    const opt = (icon, t, d, c) => `<button class="tfa-option" onclick="${c}"><span>${tfaI[icon]}</span><span><div class="tfa-option-title">${t}</div><div class="tfa-option-desc">${d}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
+    return tpPage({ onLeft: tp.screenFrom ? `tpGo('${tp.screenFrom}')` : "tpGo('sec-home')", body:`
+      ${tpHero('key', 'amber')}
+      <div class="tfa-h">拿不到驗證碼？</div>
+      <div class="tfa-p">手機遺失或重置，驗證器又沒有備份時，用帳號信箱的 6 碼重新開啟。沒有備用碼、<b>不必恢復原廠</b>、<b>不用等待</b>。</div>
+      <div class="tfa-info">驗證器有備份？在新手機還原後照常使用，不用走這裡。</div>
+      ${opt('phone', '重新開啟（換發新密鑰）', '驗證信箱後掃新的 QR 碼，舊密鑰作廢', "tpStartRecover('reissue')")}
+      ${opt('warn', '關閉雙因驗證', '驗證信箱後直接關閉', "tpStartRecover('disable')")}`,
+      footer: tpBtn('返回', tp.screenFrom ? `tpGo('${tp.screenFrom}')` : "tpGo('sec-home')", 'text') });
+  },
+  'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '要當下重新登入，才能用信箱驗證碼處理雙因驗證。', "tpGo('rc-choose')"); },
+};
+function tpMaskedNew() { const [u, d] = (tp.emailDraft || '').split('@'); return u ? u.slice(0, 2) + '****@' + (d || '') : ''; }
+function tpReauth(h, p, back) {
+  return tpPage({ onLeft: back, title: tp.screen === 'rs-reauth' ? '重設管理員密碼' : '帳號安全', body:`
+    ${tpHero('user', 'blue')}
+    <div class="tfa-h">${h}</div>
+    <div class="tfa-p">${p}</div>
+    ${tpAccountConfirm('tp-re-pass')}`,
+    footer: tpBtn('確認', 'tpReauthSubmit()') });
+}
+
+// ── 導覽與流程 ──────────────────────────────────────────────────────────────
+function tpSig(screen) {
+  let s = screen;
+  const rc = tp.flow !== 'enable';
+  if (screen === 'rs-denied') s = 'denied-' + tp.deny;
+  else if (screen === 'done') s = rc ? 'done-recover' : 'done-enable';
+  else if (screen === 'mg-verify') s = 'mg-verify-' + tp.action;
+  else if (['em-send', 'em-code', 'qr', 'totp-confirm'].includes(screen) && rc) s = 'rc-' + screen;
+  return 'tp:' + s;
+}
+function tpGo(screen) {
+  tpTimers.forEach(clearTimeout); tpTimers = [];
+  if (tp.screen && tp.screen !== screen) tp.screenFrom = tp.screen;
+  tp.screen = screen;
+  if (!['totp-confirm', 'mg-verify', 'rs-form'].includes(screen)) tp.totpErr = '';
+  tpCloseAuth(true);
+  const html = TP_SCREENS[screen]();
+  if (tp.origin === 'portal') {
+    const b = document.getElementById('tp-portal-body');
+    b.innerHTML = `<div class="tp-portal-inner">${html}</div>`; b.scrollTop = 0;
+    tpRenderPhone();
+  } else {
+    const c = document.getElementById('tfa-content'), scr = document.getElementById('tfa-screen');
+    scr.classList.remove('home-bg', 'dark', 'kb');
+    c.innerHTML = html; c.scrollTop = 0;
+  }
+  tpAfter(screen);
+  const sig = tpSig(screen);
+  markCurrentPage(tp.origin === 'portal' && PAGE_SIGNATURES[sig + '@p'] ? sig + '@p' : sig);
+  tpRenderControls();
+}
+function tpAfter(screen) {
+  if (screen === 'em-code') tpAfterCode();
+  if (screen === 'rs-connect') {
+    tp.connStep = 0;
+    [700, 1500, 2300].forEach((ms, i) => tpLater(() => { if (tp.screen !== 'rs-connect') return; tp.connStep = i + 1; if (i === 2) tpGo('rs-form'); else tpRepaint(); }, ms));
+  }
+  if (screen === 'rs-verify') tpRunVerify();
+}
+// 同一個畫面重畫（步驟動畫用），不重置計時器
+function tpRepaint() {
+  const html = TP_SCREENS[tp.screen]();
+  if (tp.origin === 'portal') document.getElementById('tp-portal-body').innerHTML = `<div class="tp-portal-inner">${html}</div>`;
+  else document.getElementById('tfa-content').innerHTML = html;
+}
+function tpStart(origin) {
+  tpTeardown();
+  tp = tpNew(origin); tpSkew = 0;
+  const stage = document.getElementById('tfa-stage');
+  stage.className = 'show mode-app' + (origin === 'portal' ? ' tp-portal-mode' : '');
+  document.getElementById('page-login').classList.add('hidden');
+  goPage('sitelist');
+  tpAuthTicker = setInterval(tpTick, 1000);
+  tpGo('sec-home');
+  requestAnimationFrame(tfaLayout);
+}
+function tpTeardown() {
+  tpTimers.forEach(clearTimeout); tpTimers = [];
+  [tpNotifTimer, tpToastTimer, tpQrTimer].forEach(t => t && clearTimeout(t)); tpNotifTimer = tpToastTimer = tpQrTimer = null;
+  [tpResendTicker, tpAuthTicker].forEach(t => t && clearInterval(t)); tpResendTicker = tpAuthTicker = null;
+  const n = document.getElementById('tfa-notif'); if (n) n.classList.remove('show');
+  const s = document.getElementById('tfa-sheet'); if (s) { s.classList.remove('show'); s.innerHTML = ''; }
+}
+function tpStartEnable() { tp.flow = 'enable'; tpGo('en-reauth'); }
+function tpStartManage(a) { tp.flow = 'reissue'; tp.action = a; tp.totpErr = ''; tpGo('mg-verify'); }
+function tpStartRecover(a) { tp.flow = 'recover'; tp.action = a; tpGo('rc-reauth'); }
+function tpRsStart() { tpGo(tpCond.tfaOn ? 'rs-intro' : 'rs-need-2fa'); }
+function tpReauthSubmit() {
+  if (!tpPwCheck('tp-re-pass')) return;
+  if (tp.screen === 'en-reauth') { if (tpCond.tfaOn) return tpGo('en-already'); return tpGo(tpCond.hasEmail ? 'em-send' : 'em-input'); }
+  if (tp.screen === 'rs-reauth') return tpGo('rs-pick');
+  if (tp.screen === 'rc-reauth') return tpGo('em-send');
+}
+function tpEmailSubmit() {
+  const v = tpVal('tp-email');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { document.getElementById('tp-email-err').textContent = '請輸入有效的 Email。'; return; }
+  tp.emailDraft = v; tpSendCode('bind');
+}
+function tpMgSubmit() {
+  if (!tpPwCheck('tp-mg-pass')) return;
+  const v = tpVal('tp-code-input');
+  if (v.length < 6) return tpErr('請輸入 6 位數驗證碼。');
+  if (tp.fails >= 5) return tpErr('錯誤次數過多，已暫時鎖定，請稍後再試。');
+  const r = tpCheck(tp.secret, v);
+  if (!r.ok) { tp.fails++; return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : `6 碼不正確，請再試一次（${tp.fails}/5）。`); }
+  tp.used.push(r.key); tp.fails = 0;
+  if (tp.action === 'disable') return tpDisableDone();
+  tpGenPending(); tpGo('qr');
+}
+function tpDisableDone() { tpCond.tfaOn = false; tp.secret = ''; tp.authAdded = false; tpToast('已寄出關閉通知信'); tpGo('off-done'); }
+function tpGenPending() {
+  tp.pending = tpMakeSecret(); tp.pendingAdded = false; tp.qrLeft = 600; tp.totpErr = '';
+  if (tpQrTimer) clearInterval(tpQrTimer);
+  tpQrTimer = setInterval(() => {
+    if (!tp || !tp.pending) return;
+    tp.qrLeft = Math.max(0, tp.qrLeft - 1);
+    if (tp.qrLeft === 0) tpQrExpire();
+  }, 1000);
+}
+function tpQrExpire() {
+  if (!tp.pending) return;
+  clearInterval(tpQrTimer); tpQrTimer = null; tp.pending = ''; tp.pendingAdded = false;
+  if (tp.screen === 'qr' || tp.screen === 'totp-confirm') tpGo('qr-expired'); else tpRenderControls();
+}
+function tpConfirmSubmit() {
+  const v = tpVal('tp-code-input');
+  if (v.length < 6) return tpErr('請輸入 6 位數驗證碼。');
+  if (!tp.pending) return tpGo('qr-expired');
+  const r = tpCheck(tp.pending, v);
+  if (!r.ok) return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : '6 碼不正確。請確認驗證器裡是這組新加入的 ASUS，再輸入一次。');
+  tp.used.push(r.key);
+  tp.secret = tp.pending; tp.pending = ''; tp.pendingAdded = false; tp.authAdded = true;
+  if (tpQrTimer) { clearInterval(tpQrTimer); tpQrTimer = null; }
+  if (tp.flow === 'enable' && tp.emailDraft && !tpCond.hasEmail) { tp.email = tp.emailDraft; tp.emailNew = true; }
+  tpCond.tfaOn = true;
+  tpToast(tp.flow === 'enable' ? '已寄出開啟通知信' : '已寄出換發通知信');
+  tpGo('done');
+}
+
+// ── 信箱驗證碼 ──────────────────────────────────────────────────────────────
+function tpSendCode(purpose) {
+  tp.codePurpose = purpose;
+  tp.code = String(Math.floor(100000 + Math.random() * 900000));
+  tp.codeExpired = false; tp.codeTries = 0; tp.codeErr = '';
+  tpStartCooldown();
+  tpGo('em-code');
+}
+function tpResendCode() {
+  if (tp.resendLeft > 0) return;
+  tp.code = String(Math.floor(100000 + Math.random() * 900000));
+  tp.codeExpired = false; tp.codeTries = 0; tp.codeErr = '';
+  tpStartCooldown(); tpGo('em-code'); tpToast('已重新寄送驗證碼');
+}
+function tpStartCooldown() {
+  tpHideNotif(); tp.resendLeft = 30;
+  if (tpResendTicker) clearInterval(tpResendTicker);
+  tpResendTicker = setInterval(() => {
+    if (!tp) return;
+    tp.resendLeft = Math.max(0, tp.resendLeft - 1);
+    const b = document.getElementById('tp-resend');
+    if (b) { b.disabled = tp.resendLeft > 0; b.textContent = tp.resendLeft > 0 ? `重新寄送（${tp.resendLeft} 秒）` : '沒收到？重新寄送'; }
+    if (tp.resendLeft === 0) { clearInterval(tpResendTicker); tpResendTicker = null; }
+  }, 1000);
+}
+function tpAfterCode() {
+  if (!tp.code || tp.codeErr) return;
+  tpLater(() => tpShowMail(), 1300);
+  const code = tp.code;
+  const fill = tp.demoWrongCode ? code.slice(0, 5) + ((+code[5] + 3) % 10) : code;
+  tp.demoWrongCode = false;
+  fill.split('').forEach((_, i) => tpLater(() => { if (tp.code === code) tpFillCode(fill.slice(0, i + 1)); }, 2300 + i * 120));
+}
+function tpVerifyEmailCode() {
+  const v = tpVal('tp-code-input');
+  const setErr = m => { tp.codeErr = m; document.getElementById('tp-code-err').textContent = m; document.getElementById('tp-code').classList.add('err'); };
+  if (v.length < 6) return setErr('請輸入 6 位數驗證碼。');
+  if (!tp.code) return setErr('這組驗證碼已失效，請重新寄送。');
+  if (tp.codeExpired) return setErr('驗證碼已過期，請重新寄送。');
+  if (v !== tp.code) {
+    tp.codeTries++;
+    if (tp.codeTries >= 5) { tp.code = ''; tpRenderControls(); return setErr('錯誤次數過多，這組驗證碼已失效，請重新寄送。'); }
+    return setErr(`驗證碼錯誤，還可以再試 ${5 - tp.codeTries} 次。`);
+  }
+  tp.codeErr = ''; tp.code = ''; tpHideNotif();
+  if (tp.flow !== 'enable' && tp.action === 'disable') return tpDisableDone();
+  tpGenPending(); tpGo('qr');   // 信箱 6 碼正確 → 產生 160 bit 密鑰（待啟用、10 分鐘內有效）
+}
+function tpShowMail() {
+  if (!tp.code) return;
+  const n = document.getElementById('tfa-notif');
+  n.innerHTML = `<div class="tfa-notif-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="#fff"/><path d="M3.5 7l8.5 6 8.5-6" stroke="#1e7cf2" stroke-width="1.8"/></svg></div>
+    <div style="flex:1;min-width:0;"><div class="tfa-notif-app"><span>郵件</span><span>現在</span></div>
+    <div class="tfa-notif-title">ASUS 帳號驗證碼</div><div class="tfa-notif-text">你的驗證碼是 ${tp.code}，10 分鐘內有效。點一下填入。</div></div>`;
+  n.dataset.code = tp.code; n.classList.add('show');
+  n.onclick = () => { tpFillCode(n.dataset.code || ''); tpHideNotif(); };
+  if (tpNotifTimer) clearTimeout(tpNotifTimer);
+  tpNotifTimer = setTimeout(tpHideNotif, 7000);
+}
+function tpHideNotif() { const n = document.getElementById('tfa-notif'); if (n) n.classList.remove('show'); }
+function tpToast(msg) {
+  const t = document.getElementById('tfa-toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  if (tpToastTimer) clearTimeout(tpToastTimer);
+  tpToastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── 重設密碼 ────────────────────────────────────────────────────────────────
+function tpRsSubmit() {
+  const p1 = tpVal('tp-rs-pass'), p2 = tpVal('tp-rs-pass2'), v = tpVal('tp-code-input');
+  tp.rsPass = p1; tp.rsPass2 = p2;
+  const e = document.getElementById('tp-rs-err');
+  if (p1.length < 8) { e.textContent = '新密碼至少 8 個字元。'; return; }
+  if (p1 !== p2) { e.textContent = '兩次輸入的密碼不一樣。'; return; }
+  e.textContent = ''; tp.rsErr = '';
+  if (v.length < 6) return tpErr('請輸入驗證器上的 6 位數。');
+  tp.rsCode = v; tp.vStep = 0;
+  tpGo('rs-verify');
+}
+function tpRunVerify() {
+  [800, 1600].forEach((ms, i) => tpLater(() => { if (tp.screen !== 'rs-verify') return; tp.vStep = i + 1; tpRepaint(); }, ms));
+  tpLater(() => { if (tp.screen !== 'rs-verify') return; const r = tpDecide(); if (r === 'approved') tpGo('rs-done'); else { tp.deny = r; tpGo('rs-denied'); } }, 2500);
+}
+// 雲端回應：approved｜denied（invalid／code_invalid／locked／ip_mismatch）｜逾時
+function tpDecide() {
+  const f = tpCond.result;
+  if (f === 'ip_mismatch' && tp.origin !== 'portal') { /* 只有 tunnel 入口才比對 WAN IP，App 區網直連不適用 */ }
+  else if (f !== 'auto') return f;
+  if (tp.fails >= 5) return 'locked';
+  const r = tpCheck(tp.secret, tp.rsCode);
+  if (r.ok) { tp.used.push(r.key); tp.fails = 0; return 'approved'; }
+  tp.fails++;
+  return tp.fails >= 5 ? 'locked' : 'code_invalid';
+}
+
+// ── 驗證器 App（手機） ──────────────────────────────────────────────────────
+function tpAuthEntries() {
+  const e = [];
+  if (tp.authAdded && tp.secret) e.push({ secret:tp.secret, tag: tp.pendingAdded ? '舊' : '' });
+  if (tp.pendingAdded && tp.pending) e.push({ secret:tp.pending, tag:'新加入' });
+  return e;
+}
+function tpAuthHtml(inSheet) {
+  const ents = tpAuthEntries(), left = tpLeftSec();
+  const ring = `<svg class="tp-auth-ring" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#e3e6eb" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="${left <= 5 ? '#d93025' : '#2f6bdb'}" stroke-width="3" stroke-dasharray="${(left / 30 * 75.4).toFixed(1)} 75.4" transform="rotate(-90 15 15)"/><text x="15" y="19" text-anchor="middle" font-size="10" fill="#55585e">${left}</text></svg>`;
+  const cards = ents.map(en => { const c = tpCurrent(en.secret), used = tpIsUsed(en.secret); return `<div class="tp-auth-card" onclick="tpAuthTap('${en.secret}')"><div><div class="tp-auth-name"><b>ASUS</b> · ${tpMaskedEmail()}${en.tag ? `<span class="tp-auth-tag">${en.tag}</span>` : ''}${used ? '<span class="tp-auth-tag">這組已用過</span>' : ''}</div><div class="tp-auth-code" style="${used ? 'color:#b0b3b8;' : ''}">${c.slice(0, 3)} ${c.slice(3)}</div></div>${ring}</div>`; }).join('');
+  const needScan = tp.pending && !tp.pendingAdded;
+  return `<div class="tp-auth"><div class="tp-auth-top"><b>驗證器</b><small>示範：代表手機上任一款 TOTP App</small></div>
+    ${cards || '<div class="tp-auth-empty">尚未新增任何帳號</div>'}
+    ${needScan ? `<button class="tfa-btn tfa-btn-primary" onclick="tpAddAuth()">掃描 QR 碼（示範）</button>` : ''}
+    ${ents.length ? '<div class="tp-auth-hint">示範：點一下 6 碼，自動填入輸入欄</div>' : ''}
+    ${inSheet ? `<div class="tp-auth-back">${tpBtn('返回 Router App', 'tpCloseAuth()', 'secondary')}</div>` : ''}</div>`;
+}
+function tpRenderPhone() {
+  const c = document.getElementById('tfa-content'), scr = document.getElementById('tfa-screen');
+  scr.classList.remove('home-bg', 'dark', 'kb');
+  c.innerHTML = tpAuthHtml(false);
+}
+function tpOpenAuth(add) {
+  if (add) tpAddAuth(true);
+  tp.authOpen = true;
+  const s = document.getElementById('tfa-sheet');
+  s.innerHTML = `<div class="tp-sheet-full">${tpAuthHtml(true)}</div>`; s.classList.add('show');
+}
+function tpCloseAuth(silent) {
+  tp.authOpen = false;
+  const s = document.getElementById('tfa-sheet'); if (s) { s.classList.remove('show'); s.innerHTML = ''; }
+  if (!silent && tp.screen === 'qr') tpToast('已加入驗證器，請輸入 6 碼');
+}
+function tpAddAuth(quiet) {
+  if (!tp.pending) return;
+  tp.pendingAdded = true;
+  if (!quiet) { if (tp.origin === 'portal') tpRenderPhone(); tpToast('已加入驗證器'); tpRenderControls(); }
+}
+function tpAuthTap(secret) {
+  const code = tpCurrent(secret);
+  if (tp.origin === 'app' && tp.authOpen) tpCloseAuth(true);
+  if (!tpFillCode(code)) return;
+  tpToast('已填入 6 碼');
+}
+function tpTick() {
+  if (!tp) return;
+  if (tp.origin === 'portal') tpRenderPhone();
+  else if (tp.authOpen) { const s = document.getElementById('tfa-sheet'); if (s) s.innerHTML = `<div class="tp-sheet-full">${tpAuthHtml(true)}</div>`; }
+  if (tp.screen === 'qr') {   // 倒數文字
+    const w = document.querySelector('#tp-portal-body .tfa-warn, #tfa-content .tfa-warn');
+    if (w) w.innerHTML = `QR 碼與金鑰<b>只顯示這一次</b>，${Math.floor(tp.qrLeft / 60)}:${String(tp.qrLeft % 60).padStart(2, '0')} 內有效，離開本頁就要重新取得。`;
+  }
+  const cc = document.getElementById('tp-c-code'); if (cc) { const sec = tp.pending && tp.pendingAdded ? tp.pending : tp.secret; cc.textContent = sec ? tpCurrent(sec) + '（' + tpLeftSec() + ' 秒）' : '—'; }
+}
+
+// ── 測試控制 ────────────────────────────────────────────────────────────────
+const TP_PRESETS = [
+  ['A', '開啟雙因（已有 Email）', 'app', {}, null],
+  ['B', '開啟雙因（沒有 Email，先綁定）', 'app', { hasEmail:false }, null],
+  ['B2', '已開啟，再按開啟→改走換發', 'app', { tfaOn:true }, () => tpStartEnable()],
+  ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpRsStart()],
+  ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, () => tpRsStart()],
+  ['C3', '重設密碼，但未開啟雙因', 'app', {}, () => tpRsStart()],
+  ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, () => tpRsStart()],
+  ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, () => tpRsStart()],
+  ['D3', 'WAN IP 不一致（Portal）', 'portal', { tfaOn:true, result:'ip_mismatch' }, () => tpRsStart()],
+  ['D4', '雲端逾時（不寫入）', 'app', { tfaOn:true, result:'timeout' }, () => tpRsStart()],
+  ['E', '拿不到驗證碼→重新開啟', 'app', { tfaOn:true }, () => tpGo('rc-choose')],
+  ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, () => tpStartRecover('disable')],
+  ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; tpStartEnable(); }],
+];
+let tpActivePreset = 'A';
+function tpApplyPreset(i) {
+  const [key, , origin, cond, after] = TP_PRESETS[i];
+  tpActivePreset = key;
+  tpCond = Object.assign({}, TP_COND_DEFAULT, cond);
+  tpStart(origin);
+  if (after) after();
+}
+function tpSetCond(k, raw) {
+  const o = TP_COND_OPTIONS[k].opts.find(x => String(x[0]) === raw); if (!o) return;
+  tpCond[k] = o[0]; tpActivePreset = '';
+  if (k === 'tfaOn') { tp.secret = o[0] ? (tp.secret || tpMakeSecret()) : ''; tp.authAdded = !!o[0]; }
+  if (k === 'hasEmail') tp.email = o[0] ? TP_EMAIL : '';
+  tpRenderControls();
+}
+function tpRenderControls() {
+  const el = document.getElementById('tfa-ctrl'); if (!el || !tp) return;
+  const s = tp.screen, ev = [];
+  const secret = tp.pending && tp.pendingAdded ? tp.pending : tp.secret;
+  if (['em-code'].includes(s)) {
+    if (tp.demoWrongCode) ev.push(`<div class="tfa-c-note">自動填入時會故意打錯最後一碼</div>`);
+    ev.push(`<div class="tfa-c-note">本次信箱驗證碼：${tp.code ? `<span class="tfa-c-code">${tp.code}</span>` : '（已失效，請重新寄送）'}</div>`);
+    if (tp.code) ev.push(`<button class="tfa-c-btn" onclick="tpShowMail()">再跳一次郵件通知</button>`, `<button class="tfa-c-btn" onclick="tpFillCode('000000')">填入錯誤驗證碼</button>`,
+      `<button class="tfa-c-btn" onclick="tp.codeExpired=true;tpToast('（測試）驗證碼已過期');tpRenderControls()">${tp.codeExpired ? '✓ 驗證碼已過期' : '讓驗證碼過期'}</button>`);
+  }
+  if (['qr', 'totp-confirm', 'mg-verify', 'rs-form'].includes(s)) {
+    if (tp.pending && !tp.pendingAdded) ev.push(`<button class="tfa-c-btn" onclick="tpAddAuth()">模擬掃描 QR 碼（加入驗證器）</button>`);
+    ev.push(`<div class="tfa-c-note">驗證器目前的 6 碼：<span class="tfa-c-code" id="tp-c-code">${secret ? tpCurrent(secret) + '（' + tpLeftSec() + ' 秒）' : '—'}</span></div>`);
+    if (secret && tpIsUsed(secret)) ev.push(`<div class="tfa-c-note">這一組 6 碼剛用過，不能再用；等 30 秒或快轉。</div>`);
+    if (secret) ev.push(`<button class="tfa-c-btn" onclick="tpFastForward()">快轉到下一組 6 碼（跳過 ${tpLeftSec()} 秒）</button>`, `<button class="tfa-c-btn" onclick="tpFillCode(tpCurrent('${secret}'))">填入正確的 6 碼</button>`, `<button class="tfa-c-btn" onclick="tpFillCode('000000')">填入錯誤的 6 碼</button>`);
+    if (tp.used.length) { const u = tp.used[tp.used.length - 1]; ev.push(`<button class="tfa-c-btn" onclick="tpFillCode(tpCodeAt('${u.split(':')[0]}',${u.split(':')[1]}))">填入剛用過的 6 碼（會被拒絕）</button>`); }
+    if (tp.origin === 'app') ev.push(`<button class="tfa-c-btn" onclick="tpOpenAuth()">切到驗證器 App（手機）</button>`);
+  }
+  if (s === 'qr') ev.push(`<button class="tfa-c-btn" onclick="tpQrExpire()">模擬密鑰逾時（10 分鐘到）</button>`);
+  if (['en-reauth', 'rs-reauth', 'rc-reauth', 'mg-verify'].includes(s)) ev.push(`<button class="tfa-c-btn" onclick="tpCond.loginOk=!tpCond.loginOk;tpRenderControls()">下次登入：${tpCond.loginOk ? '改成密碼錯誤' : '改成登入成功'}</button>`);
+  if (!ev.length) ev.push('<div class="tfa-c-note">目前畫面沒有需要模擬的外部事件。</div>');
+  el.innerHTML = `
+    <div class="tfa-c-head">TOTP://測試控制</div>
+    <div class="tfa-c-sub">這一欄只用來切換情境，不是產品畫面</div>
+    <div class="tfa-c-label">起點</div>
+    <div class="tfa-c-grid">
+      <button class="tfa-c-btn${tp.origin === 'app' ? ' on' : ''}" onclick="tpActivePreset='';tpStart('app')">Router App</button>
+      <button class="tfa-c-btn${tp.origin === 'portal' ? ' on' : ''}" onclick="tpActivePreset='';tpStart('portal')">Portal</button>
+    </div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">快速情境（從頭開始）</div><div class="tfa-c-grid">
+      ${TP_PRESETS.map((p, i) => `<button class="tfa-c-btn${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${p[1]}</button>`).join('')}
+    </div></div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">條件（下一次檢查時生效）</div>
+      ${Object.entries(TP_COND_OPTIONS).map(([k, o]) => `<div class="tfa-c-row"><span>${o.label}</span><select onchange="tpSetCond('${k}', this.value)">${o.opts.map(([v, l]) => `<option value="${v}"${String(v) === String(tpCond[k]) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
+    </div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">模擬事件</div><div class="tfa-c-events">${ev.join('')}</div></div>
+    <div class="tfa-c-sec"><details><summary>操作說明與待確認事項</summary>
+      <ol>
+        <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
+        <li>重設密碼：先開啟雙因；重新登入 → 選路由器 → 連線（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
+        <li>拿不到驗證碼：任何要輸入 6 碼的畫面都有入口；信箱 6 碼重新開啟，不設等待期。</li>
+        <li>Portal 起點：左邊網頁、右邊手機當驗證器；Router App 起點用「切到驗證器 App」。</li>
+        <li>驗證器 6 碼是示範演算法，只示範規則（30 秒一組、前後各 1 格、用過不再接受）。</li>
+      </ol>
+      <div class="tfa-c-label" style="margin-top:8px;">待確認的產品決策（spec 標註）</div>
+      <ul>
+        <li class="tfa-c-pending">同一個 WAN IP 怎麼比：雲端自己看到兩個來源 IP（/aae/login 時、router 來問時），作法待 DM 確認</li>
+        <li class="tfa-c-pending">信箱綁定參考 DM 以前移除的流程（E53–E56），要改寫</li>
+        <li class="tfa-c-pending">開啟用的 API、totp_code、req_id、entry 等「新增」名稱為暫定</li>
+      </ul>
+      <div class="tfa-c-label" style="margin-top:8px;">規則（取自 spec）</div>
+      <ul><li>信箱驗證碼 10 分鐘、單次、錯 5 次作廢</li><li>待啟用密鑰 10 分鐘內有效，QR 只顯示一次（160 bit）</li><li>6 碼前後各 1 格，用過的不再接受</li><li>換發 → 新密鑰啟用、舊密鑰作廢，不設等待期，沒有備用碼</li><li>雲端拒絕或逾時，新密碼不寫入</li></ul>
+    </details></div>`;
+}
+
+registerFlow('totp', '6_TOTP',
+  function () { tpActivePreset = 'A'; tpCond = Object.assign({}, TP_COND_DEFAULT); tpStart('app'); },
+  function () {
+    if (!tp) return;
+    tpTeardown();
+    document.getElementById('tfa-stage').className = '';
+    document.documentElement.style.setProperty('--tfa-dock-w', '0px');
+    tp = null;
+  }
+);
+
+// ── 頁碼（6_xxx） ───────────────────────────────────────────────────────────
+function tpJump(cond, origin, fn) { tpActivePreset = ''; tpCond = Object.assign({}, TP_COND_DEFAULT, cond || {}); tpStart(origin || 'app'); if (fn) fn(); }
+const tpToQr = (rc, origin) => () => tpJump({ tfaOn:rc }, origin, () => { tp.flow = rc ? 'recover' : 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); });
+const TP_PAGES = [
+  ['6_010', 'sec-home', '帳號安全：雙因驗證（TOTP）狀態與入口（Router App／Portal 設定頁）', null],
+  ['6_011', 'en-reauth', '開啟雙因：當下重新登入 ASUS 帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
+  ['6_012', 'en-already', '已開啟雙因：不能重複開啟，改走換發', () => tpJump({ tfaOn:true }, 'app', () => tpGo('en-already'))],
+  ['6_013', 'em-input', '帳號沒有 Email：先輸入並綁定（如 WeChat 登入）', () => tpJump({ hasEmail:false }, 'app', () => tpGo('em-input'))],
+  ['6_014', 'em-send', '寄送 6 位數驗證碼到帳號 Email（遮罩顯示）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('em-send'); })],
+  ['6_015', 'em-code', '輸入信箱 6 碼（10 分鐘、單次、錯 5 次作廢）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpSendCode('enable'); })],
+  ['6_016', 'qr', '顯示 QR 碼與文字金鑰（只顯示這一次，10 分鐘內有效）', tpToQr(false)],
+  ['6_017', 'totp-confirm', '輸入驗證器上的 6 碼，啟用雙因', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
+  ['6_018', 'done-enable', '雙因驗證已開啟，開啟通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'enable'; tpGo('done'); })],
+  ['6_019', 'qr-expired', '待啟用密鑰逾時（10 分鐘），要重新開始', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('qr-expired'); })],
+  ['6_020', 'manage', '管理驗證器（已開啟）：換發或關閉', () => tpJump({ tfaOn:true }, 'app', () => tpGo('manage'))],
+  ['6_021', 'mg-verify-reissue', '換發：重新登入 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpStartManage('reissue'))],
+  ['6_022', 'mg-verify-disable', '關閉：重新登入 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpStartManage('disable'))],
+  ['6_023', 'off-done', '雙因驗證已關閉', () => tpJump({}, 'app', () => tpGo('off-done'))],
+  ['6_030', 'rs-need-2fa', '重設管理員密碼：尚未開啟雙因，先去開啟', () => tpJump({}, 'app', () => tpRsStart())],
+  ['6_031', 'rs-intro', '重設管理員密碼：說明（不需要原密碼，需要驗證器 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpRsStart())],
+  ['6_032', 'rs-reauth', '重設前當下重新登入 ASUS 帳號（雲端記下來源 IP）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-reauth'))],
+  ['6_033', 'rs-pick', '選擇要重設的路由器（名稱 + MAC 後 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-pick'))],
+  ['6_034', 'rs-connect', '連上路由器：區網直連 + remote login', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-connect'))],
+  ['6_035', 'rs-form', '輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-form'))],
+  ['6_036', 'rs-verify', '處理中：路由器問雲端，雲端驗 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.rsCode = '000000'; tp.vStep = 0; tpGo('rs-verify'); })],
+  ['6_037', 'rs-done', '管理員密碼已重設，舊登入已清除，核准通知已寄出', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-done'))],
+  ['6_040', 'denied-code_invalid', '被拒絕：6 碼不正確（code_invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'code_invalid'; tpGo('rs-denied'); })],
+  ['6_041', 'denied-locked', '被拒絕：暫時鎖定／忙線（locked）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'locked'; tpGo('rs-denied'); })],
+  ['6_042', 'denied-ip_mismatch', '被拒絕：Portal 與路由器 WAN IP 不一致（ip_mismatch）', () => tpJump({ tfaOn:true }, 'portal', () => { tp.deny = 'ip_mismatch'; tpGo('rs-denied'); })],
+  ['6_043', 'denied-invalid', '被拒絕：驗證未通過（invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'invalid'; tpGo('rs-denied'); })],
+  ['6_044', 'denied-timeout', '被拒絕：雲端逾時，新密碼不寫入', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'timeout'; tpGo('rs-denied'); })],
+  ['6_050', 'rc-choose', '拿不到驗證碼：重新開啟或關閉（不用恢復原廠、不用等待）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rc-choose'))],
+  ['6_051', 'rc-reauth', '拿不到驗證碼：當下重新登入', () => tpJump({ tfaOn:true }, 'app', () => tpStartRecover('reissue'))],
+  ['6_052', 'rc-em-send', '拿不到驗證碼：寄送信箱驗證碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpGo('em-send'); })],
+  ['6_053', 'rc-em-code', '拿不到驗證碼：輸入信箱 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpSendCode('recover'); })],
+  ['6_054', 'rc-qr', '拿不到驗證碼：新的 QR 碼與金鑰（只顯示這一次）', tpToQr(true)],
+  ['6_055', 'rc-totp-confirm', '拿不到驗證碼：輸入新驗證器 6 碼，新密鑰啟用、舊密鑰作廢', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
+  ['6_056', 'done-recover', '已換發新的驗證器（不設等待期），換發通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGo('done'); })],
+  ['6_070', 'sec-home@p', 'Portal：帳號安全頁（右邊手機當驗證器）', () => tpJump({}, 'portal')],
+  ['6_071', 'qr@p', 'Portal：QR 碼在網頁上，用右邊手機的驗證器掃描', () => { tpToQr(false, 'portal')(); }],
+  ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
+];
+TP_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：')[0], 'totp', act, 'tp:' + sig, desc));
 </script>
 
 </body>
