@@ -9464,7 +9464,7 @@ const TP_SCREENS = {
     const m = Math.floor(tp.qrLeft / 60), s = String(tp.qrLeft % 60).padStart(2, '0');
     return tpPage({ onLeft: "tpToast('離開就要重新取得新的 QR 碼')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
       ${app ? `${tpHero('phone', 'blue')}
-      <div class="tfa-h">加入驗證器</div>
+      <div class="tfa-h">開啟驗證</div>
       <div class="tfa-p">把這組金鑰加入驗證器 App，之後用它產生 6 碼。</div>
       <div class="tfa-field-label" style="margin-top:18px;">金鑰</div>
       <div class="tp-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="flex:1;line-height:1.7;">${tpFmtKey(tp.pending).replace(/^((?:\S+ ){3}\S+) /, '$1<br>')}</span><button class="tfa-forgot" style="margin:0;padding:4px 6px;font-size:13px;" onclick="tpCopyKey()">複製</button></div>
@@ -9475,7 +9475,7 @@ const TP_SCREENS = {
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
       <div class="tp-key">${tpFmtKey(tp.pending)}</div>`}
 `,
-      footer: (app ? tpBtn('加入驗證器', 'tpAutoAdd()') : '')
+      footer: (app ? tpBtn('開啟驗證', 'tpAutoAdd()') : '')
             + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
   },
   'qr-expired'() {
@@ -10219,7 +10219,7 @@ const TP_PAGES = [
   ['6_013', 'em-input', '帳號沒有 Email：先輸入並綁定（如 WeChat 登入）', () => tpJump({ hasEmail:false }, 'app', () => tpGo('em-input'))],
   ['6_014', 'em-send', '寄送 6 位數驗證碼到帳號 Email（遮罩顯示）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('em-send'); })],
   ['6_015', 'em-code', '輸入信箱 6 碼（10 分鐘、單次、錯 5 次作廢）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpSendCode('enable'); })],
-  ['6_016', 'qr', '加入驗證器：Router App 按鈕直接加入／複製金鑰，Portal 顯示 QR 碼', tpToQr(false)],
+  ['6_016', 'qr', '開啟驗證：Router App 按鈕直接開啟驗證器／複製金鑰，Portal 顯示 QR 碼', tpToQr(false)],
   ['6_017', 'totp-confirm', '輸入驗證器上的 6 碼，啟用雙因', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
   ['6_018', 'done-enable', '雙因驗證已開啟，開啟通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'enable'; tpGo('done'); })],
   ['6_019', 'qr-expired', '待啟用密鑰逾時（10 分鐘），要重新開始', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('qr-expired'); })],
