@@ -9186,6 +9186,10 @@ TFA_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：
 .tp-account-link { display:none; }
 body.tp-portal .tp-account-link { display:block; }
 body.tp-portal .account-change-email:not(.tp-account-link) { margin-bottom:6px; }
+/* 底部 sheet */
+.tp-sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:28px 28px 0 0; padding:10px 22px 36px; box-shadow:0 -10px 40px rgba(0,0,0,.18); transform:translateY(105%); transition:transform .32s cubic-bezier(.2,.8,.2,1); }
+.tp-sheet.in { transform:translateY(0); }
+.tp-sheet-grab { width:40px; height:5px; border-radius:3px; background:#d5d8dd; margin:0 auto 8px; }
 /* Router App：drawer、紅點、提示卡片 */
 .tp-dot { position:absolute; top:-1px; right:-1px; width:11px; height:11px; border-radius:50%; background:#e53935; border:2px solid #fff; display:block; }
 .tp-banner { margin:14px 14px 0; background:#f3f8ff; border:1px solid #cfe0fb; border-radius:14px; padding:12px 14px; }
@@ -9332,33 +9336,8 @@ function tpRouterChip() { const r = tpRouter(); return `<div class="tfa-device" 
 
 // ── 畫面 ────────────────────────────────────────────────────────────────────
 const TP_SCREENS = {
-  // 6_005 Router App 首頁（入口：左上頭像）
-  'app-home'() {
-    const ic = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f6bdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-    return `<div class="tfa-ah">
-      <div class="tfa-ah-top">
-        <div class="tfa-ah-avatar" style="cursor:pointer;position:relative;" onclick="tpGo('app-drawer')">${tpG(26)}${tpCond.tfaOn ? '' : '<i class="tp-dot"></i>'}</div>
-        <div class="tfa-ah-title">首頁</div>
-      </div>
-      <div class="tfa-ah-dev">
-        <div class="tfa-ah-dev-l"><img src="${TFA_IMG}" alt="">ZenWiFi BT10</div>
-        <div class="tfa-ah-dev-m">LAN IP <b>192.168.50.1</b>網路名稱<b>ASUS/ASUS_5G/ASUS_6G</b></div>
-      </div>
-      ${!tpCond.tfaOn && !tp.bannerOff ? `<div class="tp-banner">
-        <div style="font-weight:700;font-size:15px;margin-bottom:3px;">開啟雙因驗證</div>
-        <div class="tfa-small" style="color:#55585e;margin-bottom:10px;">忘記路由器密碼時，可以自己用驗證器 6 碼重設，不必恢復原廠。</div>
-        <div style="display:flex;gap:8px;"><button class="tfa-btn tfa-btn-primary" style="height:38px;font-size:15px;" onclick="tpStartEnable()">立即設定</button><button class="tfa-btn tfa-btn-text" style="height:38px;font-size:15px;width:auto;padding:0 14px;" onclick="tp.bannerOff=true;tpGo('app-home')">稍後</button></div>
-      </div>` : ''}
-      <div class="tfa-ah-h">Real-Time Traffic</div>
-      <div class="tfa-small" style="text-align:center;margin:30px 20px;">（示範：首頁內容省略）</div>
-      <div class="tfa-ah-tabs">
-        <div class="tfa-ah-tab on">${ic('<path d="M4 11l8-7 8 7v9H4z"/>')}首頁</div>
-        <div class="tfa-ah-tab">${ic('<rect x="3" y="7" width="13" height="10" rx="1"/><rect x="13" y="4" width="7" height="14" rx="1.5"/>')}裝置</div>
-        <div class="tfa-ah-tab">${ic('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="12" cy="14" r="2.6"/>')}家庭</div>
-        <div class="tfa-ah-tab">${ic('<circle cx="12" cy="12" r="3"/><path d="M12 2.5l1.6 2.4 2.8-.6.6 2.8 2.4 1.6-1.4 2.5 1.4 2.5-2.4 1.6-.6 2.8-2.8-.6L12 21.5l-1.6-2.4-2.8.6-.6-2.8-2.4-1.6L6 12.8 4.6 10.3 7 8.7l.6-2.8 2.8.6z"/>')}設定</div>
-      </div>
-    </div>`;
-  },
+  // 6_005 Router App 首頁（照截圖重刻；第一次進入時雙因驗證從底部 sheet 彈出）
+  'app-home'() { return tpHomeHtml(); },
   // 6_006 Router App 側邊欄 drawer（最上面是帳號列）
   'app-drawer'() {
     const dev = (n, sub) => `<div class="tp-dr-row"><img src="${TFA_IMG}" alt=""><div><div class="tp-dr-t">${n}</div>${sub ? `<div class="tp-dr-s">${sub}</div>` : ''}</div><span class="tp-dr-chev">${tfaI.chev}</span></div>`;
@@ -9631,6 +9610,79 @@ const TP_SCREENS = {
   },
   'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '要當下重新登入，才能用信箱驗證碼處理雙因驗證。', "tpGo('rc-choose')"); },
 };
+// 首頁：沿用 5_TWO_FA 照截圖重刻的版面，換成英文、接上 drawer、曲線改成動態
+function tpHomeHtml() {
+  const prev = tfa; tfa = { device:'ZenWiFi BT10' };
+  let h; try { h = TFA_SCREENS['app-home'](); } finally { tfa = prev; }
+  const map = [['<div class="tfa-ah-title">首頁</div>','<div class="tfa-ah-title">Home</div>'],['網路名稱','Network Name'],['>即時流量<','>Real-Time Traffic<'],
+    ['<small>下載</small>','<small>Download</small>'],['<small>上傳</small>','<small>Upload</small>'],['3.00 Kbps','281 Kbps'],['2.95 Kbps','16.3 Kbps'],
+    ['</svg>首頁</div>','</svg>Home</div>'],['</svg>裝置</div>','</svg>Devices</div>'],['</svg>家庭</div>','</svg>Family</div>'],['</svg>設定</div>','</svg>Settings</div>'],
+    ['<div class="tfa-ah-avatar">','<div class="tfa-ah-avatar" style="cursor:pointer;" onclick="tpGo(\'app-drawer\')">']];
+  map.forEach(([a, b]) => { h = h.split(a).join(b); });
+  h = h.replace(/<svg class="tfa-ah-chart"[\s\S]*?<\/svg>/, `<svg class="tfa-ah-chart" viewBox="0 0 360 302" preserveAspectRatio="none">
+        <path id="tp-dl" d="" fill="#7fd3ff" stroke="#38b6f5" stroke-width="1.2"/>
+        <path id="tp-ul" d="" fill="#4fd8a8" fill-opacity=".9" stroke="#3ccf84" stroke-width="1.2"/>
+        <line x1="0" y1="300.5" x2="360" y2="300.5" stroke="#3ccf84" stroke-width="1.2"/></svg>`);
+  return h;
+}
+// 即時流量：往左捲動的面積曲線（下載藍、上傳綠），平常很低、偶爾冒出尖峰
+let tpChartTimer = null;
+function tpStopChart() { if (tpChartTimer) { clearInterval(tpChartTimer); tpChartTimer = null; } }
+function tpStartChart() {
+  tpStopChart();
+  const N = 40, mk = () => new Array(N).fill(0);
+  const dl = mk(), ul = mk(); [[35,.55],[36,.2],[37,.6],[38,.95],[39,.3]].forEach(([i, v]) => { dl[i] = v; ul[i] = v * .55; });
+  let f = 0, burst = 0, last = 0;
+  const path = (arr, off) => {
+    const dx = 360 / (N - 2), P = [[-dx, 300]];
+    arr.forEach((v, i) => P.push([(i - off) * dx, 300 - v * 292]));
+    P.push([360 + dx, 300]);
+    let d = `M${P[0][0]},${P[0][1]}`;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(300, p1[1] + (p2[1] - p0[1]) / 6)];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(300, p2[1] - (p3[1] - p1[1]) / 6)];
+      d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+    }
+    return d + ' Z';
+  };
+  const draw = () => { const a = document.getElementById('tp-dl'), b = document.getElementById('tp-ul'); if (a) a.setAttribute('d', path(dl, f)); if (b) b.setAttribute('d', path(ul, f)); };
+  draw();
+  let n = 0;
+  tpChartTimer = setInterval(() => {
+    if (!tp || tp.screen !== 'app-home' || !document.getElementById('tp-dl')) return tpStopChart();
+    f += 0.2;
+    if (f >= 1) {
+      f = 0; dl.shift(); ul.shift();
+      if (burst <= 0 && Math.random() < 0.16) burst = 2 + Math.floor(Math.random() * 3);
+      const v = burst > 0 ? 0.25 + Math.random() * 0.7 : 0.015 + Math.random() * 0.05;
+      burst--; last = v; dl.push(v); ul.push(v * (0.15 + Math.random() * 0.5));
+    }
+    draw();
+    if (++n % 8 === 0) {
+      const d = document.getElementById('tfa-ah-dl'), u = document.getElementById('tfa-ah-ul');
+      if (d) d.textContent = Math.round(2 + dl[N - 1] * 900) + ' Kbps';
+      if (u) u.textContent = (1.5 + ul[N - 1] * 160).toFixed(1) + ' Kbps';
+    }
+  }, 90);
+}
+// 第一次進入 App：雙因驗證用底部 sheet 彈出，不佔首頁版面
+function tpShowSheet() {
+  const sh = document.getElementById('tfa-sheet');
+  sh.innerHTML = `<div class="tfa-dim" onclick="tpSheetClose()"></div><div class="tp-sheet" id="tp-sheet">
+    <div class="tp-sheet-grab"></div>
+    <div class="tfa-hero tfa-hero-blue" style="margin:6px auto 10px;">${tfaI.key}</div>
+    <div class="tfa-h" style="text-align:center;margin-top:0;">開啟雙因驗證</div>
+    <div class="tfa-p" style="text-align:center;">忘記路由器密碼時，可以用驗證器的 6 碼自己重設，不必恢復原廠。</div>
+    ${tpBtn('立即設定', 'tpSheetClose();tpStartEnable()')}
+    ${tpBtn('稍後再說', 'tpSheetClose()', 'text')}</div>`;
+  sh.classList.add('show');
+  requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
+}
+function tpSheetClose() {
+  const e = document.getElementById('tp-sheet'); if (e) e.classList.remove('in');
+  setTimeout(() => { const sh = document.getElementById('tfa-sheet'); if (sh && !tp.authOpen) { sh.classList.remove('show'); sh.innerHTML = ''; } }, 280);
+}
 function tpG(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.1.8-4.6l-7.9-6.2C1 16.4 0 20.1 0 24s1 7.6 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.9 2.3-8.6 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>`; }
 function tpMaskedNew() { const [u, d] = (tp.emailDraft || '').split('@'); return u ? u.slice(0, 2) + '****@' + (d || '') : ''; }
 function tpReauth(h, p, back) {
@@ -9653,7 +9705,7 @@ function tpSig(screen) {
   return 'tp:' + s;
 }
 function tpGo(screen) {
-  tpTimers.forEach(clearTimeout); tpTimers = [];
+  tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   if (tp.screen && tp.screen !== screen) tp.screenFrom = tp.screen;
   tp.screen = screen;
   if (!['totp-confirm', 'mg-verify', 'rs-form'].includes(screen)) tp.totpErr = '';
@@ -9679,6 +9731,10 @@ function tpAfter(screen) {
     [700, 1500, 2300].forEach((ms, i) => tpLater(() => { if (tp.screen !== 'rs-connect') return; tp.connStep = i + 1; if (i === 2) tpGo('rs-form'); else tpRepaint(); }, ms));
   }
   if (screen === 'rs-verify') tpRunVerify();
+  if (screen === 'app-home') {
+    tpStartChart();
+    if (!tpCond.tfaOn && !tp.sheetDone) { tp.sheetDone = true; tpLater(tpShowSheet, 700); }
+  }
 }
 function tpPortalPaint(html, keepScroll) {
   const card = document.getElementById('tfa-web-card'), ov = document.getElementById('tfa-web-overlay');
@@ -9716,7 +9772,7 @@ function tpStart(origin) {
   requestAnimationFrame(tfaLayout);
 }
 function tpTeardown() {
-  tpTimers.forEach(clearTimeout); tpTimers = [];
+  tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   [tpNotifTimer, tpToastTimer, tpQrTimer].forEach(t => t && clearTimeout(t)); tpNotifTimer = tpToastTimer = tpQrTimer = null;
   [tpResendTicker, tpAuthTicker].forEach(t => t && clearInterval(t)); tpResendTicker = tpAuthTicker = null;
   const n = document.getElementById('tfa-notif'); if (n) n.classList.remove('show');
@@ -10002,7 +10058,7 @@ function tpRenderControls() {
     <div class="tfa-c-sec"><div class="tfa-c-label">模擬事件</div><div class="tfa-c-events">${ev.join('')}</div></div>
     <div class="tfa-c-sec"><details><summary>操作說明與待確認事項</summary>
       <ol>
-        <li>入口（暫定，待 RD 確認）：Router App 頭像 → 側邊欄 → 帳號列 → Account Management → Two-step verification（首頁另有紅點與可關閉的提示卡片）；Portal 右上角 Account → 雙因驗證。</li>
+        <li>入口（暫定，待 RD 確認）：Router App 頭像 → 側邊欄 → 帳號列 → Account Management → Two-step verification（第一次進入 App 時，底部 sheet 彈出提示）；Portal 右上角 Account → 雙因驗證。</li>
         <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
         <li>重設密碼：先開啟雙因；重新登入 → 選路由器 → 連線（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
         <li>拿不到驗證碼：任何要輸入 6 碼的畫面都有入口；信箱 6 碼重新開啟，不設等待期。</li>
@@ -10035,7 +10091,7 @@ registerFlow('totp', '6_TOTP',
 function tpJump(cond, origin, fn) { tpActivePreset = ''; tpCond = Object.assign({}, TP_COND_DEFAULT, cond || {}); tpStart(origin || 'app'); if (fn) fn(); }
 const tpToQr = (rc, origin) => () => tpJump({ tfaOn:rc }, origin, () => { tp.flow = rc ? 'recover' : 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); });
 const TP_PAGES = [
-  ['6_005', 'app-home', 'Router App 首頁：頭像紅點與「開啟雙因驗證」提示卡片（可按稍後）', null],
+  ['6_005', 'app-home', 'Router App 首頁（照截圖重刻、即時流量動態）；第一次進入時底部 sheet 彈出「開啟雙因驗證」', null],
   ['6_006', 'app-drawer', 'Router App 側邊欄：最上面的帳號列進入帳號頁（未開啟時有紅點）', () => tpJump({}, 'app', () => tpGo('app-drawer'))],
   ['6_007', 'app-account', 'Router App 帳號頁（Account Management）：雙因驗證放在名片下方', () => tpJump({}, 'app', () => tpGo('app-account'))],
   ['6_010', 'sec-home', '雙因驗證頁：狀態與開啟／管理入口（Router App 與 Portal 共用）', () => tpJump({}, 'app', () => tpGo('sec-home'))],
