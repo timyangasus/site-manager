@@ -10203,8 +10203,7 @@ function tpTick() {
 const TP_PRESETS = [
   ['A', '開啟雙因（已有 Email）', 'app', {}, () => tpGo('app-account')],
   ['B', '未登入 → 登入（Apple／Facebook 沒有 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, () => tpGo('app-home')],
-  ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, () => tpGo('app-account')],
-  ['B4', '已登入 Facebook（沒有 Email，先綁定）', 'app', { provider:'facebook', hasEmail:false }, () => tpGo('app-account')],
+  ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null],
   ['B2', '已開啟，再按開啟→改走換發', 'app', { tfaOn:true }, () => tpStartEnable()],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpRsStart()],
   ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, () => tpRsStart()],
