@@ -9297,15 +9297,15 @@ function tpPage(o) {
 function tpHero(icon, tone) { return tfaHero(icon, tone); }
 function tpBtn(l, c, k) { return tfaBtn(l, c, k); }
 function tpPw(id, ph, val) {
-  return `<div class="tfa-field-wrap"><input class="tfa-field" type="password" id="${id}" placeholder="${ph}" value="${tpEsc(val || '')}" autocomplete="off">
+  return `<div class="tfa-field-wrap"><input class="tfa-field" type="password" id="${id}" placeholder="${ph}" value="${tpEsc(val || '')}" autocomplete="off" oninput="this.dataset.touched=1">
     <button class="tfa-eye" type="button" onclick="tfaToggleEye(this)">${tfaI.eyeOff}</button></div>`;
 }
 function tpAccountConfirm(id) {
   return `<div class="tfa-device" style="margin-bottom:4px;">
       <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
       <div><div class="tfa-device-name" style="font-size:15px;">${TP_EMAIL}</div><div class="tfa-device-sub">ASUS 帳號</div></div></div>
-    <div class="tfa-field-label">ASUS 帳號密碼</div>
-    ${tpPw(id, 'ASUS 帳號密碼', 'demo1234')}
+    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>ASUS 帳號密碼</span><button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button></div>
+    ${tpPw(id, 'ASUS 帳號密碼', '')}
     <div class="tfa-err" id="${id}-err"></div>`;
 }
 function tpPwCheck(id) {
@@ -9381,6 +9381,14 @@ const TP_SCREENS = {
       <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定'}</div></div>`,
       footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
             + tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text') });
+  },
+  // 6_057 忘記 ASUS 帳號密碼
+  'acct-forgot'() {
+    return tpPage({ onLeft:`tpGo('${tp.screenFrom && tp.screenFrom !== 'acct-forgot' ? tp.screenFrom : 'en-reauth'}')`, title:'帳號安全', body:`
+      ${tpHero('key', 'amber')}
+      <div class="tfa-h">重設 ASUS 帳號密碼</div>
+      <div class="tfa-p">我們會寄重設連結到 ${TP_EMAIL.replace(/^(..).*(@.*)$/, '$1****$2')}。</div>`,
+      footer: tpBtn('寄送重設連結', 'tpAcctResetSent()') + tpBtn('返回', `tpGo('${tp.screenFrom && tp.screenFrom !== 'acct-forgot' ? tp.screenFrom : 'en-reauth'}')`, 'text') });
   },
   // 6_011 開啟：當下重新登入
   'en-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('sec-home')"); },
@@ -9721,7 +9729,20 @@ function tpGo(screen) {
   markCurrentPage(tp.origin === 'portal' && PAGE_SIGNATURES[sig + '@p'] ? sig + '@p' : sig);
   tpRenderControls();
 }
+// 重新登入：密碼欄一開始是空的，自動一格一格輸入，示範「這裡要再輸入一次」
+function tpTypePw(id) {
+  const pw = 'demo1234'; let i = 0;
+  const step = () => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.touched || i >= pw.length) return;
+    i++; el.value = pw.slice(0, i); tpLater(step, 120);
+  };
+  tpLater(step, 800);
+}
+function tpAcctResetSent() { tpToast('已寄出重設連結'); }
 function tpAfter(screen) {
+  if (['en-reauth', 'rs-reauth', 'rc-reauth'].includes(screen)) tpTypePw('tp-re-pass');
+  if (screen === 'mg-verify') tpTypePw('tp-mg-pass');
   if (screen === 'em-code') tpAfterCode();
   if (screen === 'rs-connect') {
     tp.connStep = 0;
@@ -10118,6 +10139,7 @@ const TP_PAGES = [
   ['6_042', 'denied-ip_mismatch', '被拒絕：Portal 與路由器 WAN IP 不一致（ip_mismatch）', () => tpJump({ tfaOn:true }, 'portal', () => { tp.deny = 'ip_mismatch'; tpGo('rs-denied'); })],
   ['6_043', 'denied-invalid', '被拒絕：驗證未通過（invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'invalid'; tpGo('rs-denied'); })],
   ['6_044', 'denied-timeout', '被拒絕：雲端逾時，新密碼不寫入', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'timeout'; tpGo('rs-denied'); })],
+  ['6_057', 'acct-forgot', '重新登入時忘記 ASUS 帳號密碼：寄重設連結到帳號信箱', () => tpJump({}, 'app', () => { tp.screenFrom = 'en-reauth'; tpGo('acct-forgot'); })],
   ['6_050', 'rc-choose', '拿不到驗證碼：重新開啟或關閉（不用恢復原廠、不用等待）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rc-choose'))],
   ['6_051', 'rc-reauth', '拿不到驗證碼：當下重新登入', () => tpJump({ tfaOn:true }, 'app', () => tpStartRecover('reissue'))],
   ['6_052', 'rc-em-send', '拿不到驗證碼：寄送信箱驗證碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpGo('em-send'); })],
