@@ -9233,7 +9233,8 @@ body.tp-portal .account-change-email:not(.tp-account-link) { margin-bottom:6px; 
 .ma-body { flex:1; overflow-y:auto; }
 .ma-sec { font-size:13.5px; color:#605e5c; padding:12px 16px; background:#f8f8f8; border-bottom:1px solid #e1dfdd; }
 .ma-row { display:flex; align-items:center; gap:14px; padding:12px 14px 12px 14px; background:#fff; border-bottom:1px solid #e1dfdd; }
-.ma-code-row { cursor:pointer; }
+.ma-code-row { cursor:pointer; transition:background .15s; }
+.ma-code-row.tap { background:#e1dfdd; }
 .ma-av { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; align-self:flex-start; }
 .ma-av.light { background:#edebe9; } .ma-av.dark { background:#484644; } .ma-av.black { background:#111; }
 .ma-main { flex:1; min-width:0; }
@@ -9342,7 +9343,7 @@ function tpPwCheck(id) {
 }
 function tpCodeBox(id, err) {
   return `<div class="tfa-code${err ? ' err' : ''}" id="${id}"><div class="tfa-code-boxes" id="${id}-boxes">${'<div></div>'.repeat(6)}</div>
-    <input id="${id}-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="tpCodeInput(this)"></div>`;
+    <input id="${id}-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="tpCodeInput(this)" onkeydown="this.dataset.touched=1"></div>`;
 }
 function tpCodeInput(el) {
   el.value = el.value.replace(/\D/g, '').slice(0, 6);
@@ -9474,7 +9475,7 @@ const TP_SCREENS = {
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
       <div class="tp-key">${tpFmtKey(tp.pending)}</div>`}
 `,
-      footer: (app ? tpBtn('加入驗證器', 'tpOpenAuth(true)') : '')
+      footer: (app ? tpBtn('加入驗證器', 'tpAutoAdd()') : '')
             + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
   },
   'qr-expired'() {
@@ -9998,7 +9999,7 @@ function tpAuthHtml(inSheet) {
   const person = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg>';
   const gh = tpCodeAt('GITHUB-DEMO', tpStep(0));
   const rows = ents.map(en => { const c = tpCurrent(en.secret), used = tpIsUsed(en.secret);
-    return `<div class="ma-row ma-code-row" onclick="tpAuthTap('${en.secret}')"><div class="ma-av dark">${person}</div><div class="ma-main"><div class="ma-name">ASUS${en.tag ? `<span class="ma-tag">${en.tag}</span>` : ''}${used ? '<span class="ma-tag">這組已用過</span>' : ''}</div><div class="ma-sub">${TP_EMAIL}</div><div class="ma-code" style="${used ? 'color:#a19f9d;' : ''}">${fmt(c)}${ring}</div></div><span class="ma-chev">›</span></div>`; }).join('');
+    return `<div class="ma-row ma-code-row${tp.autoTap && en.tag === '新加入' ? ' tap' : ''}" onclick="tpAuthTap('${en.secret}')"><div class="ma-av dark">${person}</div><div class="ma-main"><div class="ma-name">ASUS${en.tag ? `<span class="ma-tag">${en.tag}</span>` : ''}${used ? '<span class="ma-tag">這組已用過</span>' : ''}</div><div class="ma-sub">${TP_EMAIL}</div><div class="ma-code" style="${used ? 'color:#a19f9d;' : ''}">${fmt(c)}${ring}</div></div><span class="ma-chev">›</span></div>`; }).join('');
   const needScan = tp.pending && !tp.pendingAdded;
   const ham = '<svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
   const srch = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21" stroke-linecap="round"/></svg>';
@@ -10008,7 +10009,7 @@ function tpAuthHtml(inSheet) {
   const qr = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2v2" stroke-linecap="round"/></svg>';
   const idc = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8a8886" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="14" rx="2"/><path d="M6 9h5M6 12.5h4M14 10.5h4" stroke-linecap="round"/></svg>';
   return `<div class="ma">
-    ${inSheet ? '<button class="ma-return" onclick="tpCloseAuth()">‹ Router App</button>' : ''}
+    ${inSheet ? '<button class="ma-return" onclick="tpAutoId++;tpCloseAuth()">‹ Router App</button>' : ''}
     <div class="ma-head"><span>${ham}</span><b>Authenticator</b><span class="ma-head-r">${srch}<span onclick="${needScan ? 'tpAddAuth()' : ''}">${plus}</span></span></div>
     <div class="ma-body">
       <div class="ma-sec">工作或學校帳戶</div>
@@ -10026,6 +10027,31 @@ function tpRenderPhone() {
   const c = document.getElementById('tfa-content'), scr = document.getElementById('tfa-screen');
   scr.classList.remove('kb'); scr.classList.add('home-bg', 'dark');
   c.innerHTML = tpAuthHtml(false);
+}
+// 示範：加入驗證器後自動走完「看到 6 碼 → 回 Router App → 輸入 6 碼 → 確認」，看起來像使用者自己操作
+let tpAutoId = 0;
+function tpAutoAdd() {
+  const run = ++tpAutoId;
+  tp.autoTap = false;
+  tpOpenAuth(true);
+  const live = () => run === tpAutoId && tp && tp.authOpen;
+  tpLater(() => { if (!live()) return; tp.autoTap = true; const sh = document.getElementById('tfa-sheet'); if (sh) sh.innerHTML = `<div class="tp-sheet-full">${tpAuthHtml(true)}</div>`; }, 2000);
+  tpLater(() => {
+    if (!live()) return;
+    tp.autoTap = false;
+    const code = tpCurrent(tp.pending);
+    tpCloseAuth(true);
+    tpGo('totp-confirm');
+    const typeAt = i => {
+      if (run !== tpAutoId || tp.screen !== 'totp-confirm') return;
+      const el = document.getElementById('tp-code-input');
+      if (!el || el.dataset.touched) return;
+      if (i > 6) return tpLater(() => { if (run === tpAutoId && tp.screen === 'totp-confirm') tpConfirmSubmit(); }, 900);
+      el.value = code.slice(0, i); tpCodeInput(el);
+      tpLater(() => typeAt(i + 1), 280);
+    };
+    tpLater(() => typeAt(1), 1000);
+  }, 3000);
 }
 function tpOpenAuth(add) {
   if (add) tpAddAuth(true);
@@ -10046,6 +10072,7 @@ function tpAddAuth(quiet) {
   if (!quiet) { if (tp.origin === 'portal') tpRenderPhone(); tpToast('已加入驗證器'); tpRenderControls(); }
 }
 function tpAuthTap(secret) {
+  tpAutoId++;
   const code = tpCurrent(secret);
   if (tp.origin === 'app' && tp.authOpen) tpCloseAuth(true);
   if (!tpFillCode(code)) return;
