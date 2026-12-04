@@ -9499,8 +9499,9 @@ const TP_SCREENS = {
   'en-already'() {
     return tpPage({ onLeft:"tpGo('sec-home')", body:`
       ${tpHero('check', 'green')}
-      <div class="tfa-h">已經開啟雙因驗證</div>
-      <div class="tfa-p">換手機或換驗證器，請使用「換發」。</div>`,
+      <div class="tfa-h">這個帳號已開啟雙因驗證</div>
+      <div class="tfa-p">可能是你之前在別支手機或別的地方開啟的，所以不會重複開啟。</div>
+      <div class="tfa-card"><div class="tfa-small">想換成這支手機的驗證器，請用「換發」。完成後，舊的驗證器會失效。</div></div>`,
       footer: tpBtn('換發驗證器', "tpStartManage('reissue')") + tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
   // 6_013 沒有 Email：先輸入並綁定
