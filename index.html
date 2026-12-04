@@ -9265,7 +9265,7 @@ const TP_COND_OPTIONS = {
   provider: { label:'登入方式', opts:[['google','Google（有 Email）'],['apple','Apple（無 Email）'],['facebook','Facebook（無 Email）']] },
   hasEmail: { label:'帳號 Email', opts:[[true,'已有（VIP／Google／Apple 等）'],[false,'沒有（需先綁定）']] },
   tfaOn:    { label:'雙因驗證', opts:[[false,'未開啟'],[true,'已開啟']] },
-  loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'密碼錯誤']] },
+  loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'登入失敗（密碼錯誤）']] },
   result:   { label:'雲端回應', opts:[['auto','依輸入的 6 碼判斷'],['code_invalid','code_invalid'],['locked','locked'],['ip_mismatch','ip_mismatch（Portal）'],['invalid','invalid'],['timeout','雲端逾時']] },
 };
 let tpCond = Object.assign({}, TP_COND_DEFAULT);
@@ -9285,7 +9285,7 @@ function tpNew(origin) {
 function tpMakeSecret() { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let s = ''; for (let i = 0; i < 32; i++) s += a[Math.floor(Math.random() * 32)]; return s; }
 function tpFmtKey(s) { return s.replace(/(.{4})/g, '$1 ').trim(); }
 function tpMaskedEmail() {
-  const e = tp.email || TP_EMAIL; const [u, d] = e.split('@');
+  const e = tp.email || (tpCond.hasEmail ? TP_EMAIL : tp.emailDraft) || TP_EMAIL; const [u, d] = e.split('@');
   return e === TP_EMAIL ? TP_EMAIL_MASK : u.slice(0, 2) + '****@' + (d || '');
 }
 // 示範用 TOTP：每 30 秒一組，前後各 1 格有效，用過的不再接受（不是真的 HMAC-SHA1，只用來示範規則）
@@ -9329,9 +9329,14 @@ function tpPw(id, ph, val) {
     <button class="tfa-eye" type="button" onclick="tfaToggleEye(this)">${tfaI.eyeOff}</button></div>`;
 }
 function tpAccountConfirm(id) {
+  const P = TP_PROV[tpCond.provider];
+  if (tpSocial()) return `<div class="tfa-device" style="margin-bottom:4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:#efefef;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tpProv(tpCond.provider, 26)}</div>
+      <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">${P.name} 帳號</div></div></div>
+    <div class="tfa-err" id="${id}-err"></div>`;
   return `<div class="tfa-device" style="margin-bottom:4px;">
       <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
-      <div><div class="tfa-device-name" style="font-size:15px;">${TP_EMAIL}</div><div class="tfa-device-sub">ASUS 帳號</div></div></div>
+      <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">ASUS 帳號</div></div></div>
     <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>ASUS 帳號密碼</span><button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button></div>
     ${tpPw(id, 'ASUS 帳號密碼', '')}
     <div class="tfa-err" id="${id}-err"></div>`;
@@ -9424,14 +9429,14 @@ const TP_SCREENS = {
   // 6_004 社群登入頁（簡化版）
   'login-provider'() {
     const p = tp.loginProv || 'apple', P = TP_PROV[p];
-    const bar = `<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #e5e5e8;"><button onclick="tpGo('login')" style="width:40px;height:40px;border-radius:50%;border:1px solid #e0e0e4;background:#fff;font-size:20px;cursor:pointer;">✕</button><div style="flex:1;text-align:center;font-weight:600;font-size:16px;">${P.web}</div><span style="width:40px;"></span></div>
+    const bar = `<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #e5e5e8;"><button onclick="tpProviderBack()" style="width:40px;height:40px;border-radius:50%;border:1px solid #e0e0e4;background:#fff;font-size:20px;cursor:pointer;">✕</button><div style="flex:1;text-align:center;font-weight:600;font-size:16px;">${P.web}</div><span style="width:40px;"></span></div>
       <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e5e8;color:#555;font-size:15px;">${tpProv(p, 22)}<span>使用 ${P.name} ${p === 'google' ? '帳戶' : ''}登入</span></div>`;
-    const btns = `<div style="display:flex;gap:12px;margin-top:34px;"><button onclick="tpGo('login')" style="flex:1;height:48px;border-radius:24px;border:1.4px solid #c6c6cc;background:#fff;font:inherit;font-size:16px;color:#2f6bdb;cursor:pointer;">取消</button><button onclick="tpGo('login-wait')" style="flex:1;height:48px;border-radius:24px;border:1.4px solid #c6c6cc;background:#fff;font:inherit;font-size:16px;font-weight:600;color:#2f6bdb;cursor:pointer;">繼續</button></div>`;
+    const btns = `<div style="display:flex;gap:12px;margin-top:34px;"><button onclick="tpProviderBack()" style="flex:1;height:48px;border-radius:24px;border:1.4px solid #c6c6cc;background:#fff;font:inherit;font-size:16px;color:#2f6bdb;cursor:pointer;">取消</button><button onclick="tpProviderGo()" style="flex:1;height:48px;border-radius:24px;border:1.4px solid #c6c6cc;background:#fff;font:inherit;font-size:16px;font-weight:600;color:#2f6bdb;cursor:pointer;">繼續</button></div>`;
     const chip = txt => `<div style="display:inline-flex;align-items:center;gap:8px;border:1.4px solid #c6c6cc;border-radius:22px;padding:7px 14px;font-size:15px;margin:14px 0 22px;">${tpProv(p, 20)}${txt}</div>`;
     let body;
     if (p === 'google') body = `<div style="font-size:30px;margin:6px 0 10px;">選擇帳戶</div><div style="font-size:15px;color:#444;margin-bottom:22px;">繼續使用「ASUS Networking」</div>
-      <div onclick="tpGo('login-wait')" style="display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #ddd;border-bottom:1px solid #ddd;cursor:pointer;"><div style="width:42px;height:42px;border-radius:50%;background:#efefef;display:flex;align-items:center;justify-content:center;">${tpG(24)}</div><div><div style="font-size:17px;">tim yang</div><div style="font-size:14px;color:#6c6f75;">${TP_EMAIL}</div></div></div>`;
-    else if (p === 'apple') body = `<div style="font-size:26px;line-height:1.3;margin:6px 0 4px;">您即將登入「ASUS Networking」</div>${chip('tim yang')}<div style="font-size:14.5px;color:#444;line-height:1.7;">「ASUS Networking」將收到你的姓名。<br>電子郵件：<b>已隱藏</b></div>${btns}`;
+      <div onclick="tpProviderGo()" style="display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #ddd;border-bottom:1px solid #ddd;cursor:pointer;"><div style="width:42px;height:42px;border-radius:50%;background:#efefef;display:flex;align-items:center;justify-content:center;">${tpG(24)}</div><div><div style="font-size:17px;">tim yang</div><div style="font-size:14px;color:#6c6f75;">${TP_EMAIL}</div></div></div>`;
+    else if (p === 'apple') body = `<div style="font-size:26px;line-height:1.3;margin:6px 0 4px;">您即將${tp.reauthMode ? '重新' : ''}登入「ASUS Networking」</div>${chip('tim yang')}<div style="font-size:14.5px;color:#444;line-height:1.7;">「ASUS Networking」將收到你的姓名。<br>電子郵件：<b>已隱藏</b></div>${btns}`;
     else body = `<div style="font-size:26px;line-height:1.3;margin:6px 0 4px;">以 tim yang 的身分繼續</div>${chip('tim yang')}<div style="font-size:14.5px;color:#444;line-height:1.7;">「ASUS Networking」將收到你的名稱和大頭貼。</div>${btns}`;
     return `<div class="tfa-app" style="background:#fff;">${bar}<div style="padding:18px 22px;">${body}</div></div>`;
   },
@@ -9594,7 +9599,7 @@ const TP_SCREENS = {
     const dis = tp.action === 'disable';
     return tpPage({ onLeft:"tpGo('manage')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
       <div class="tfa-h">確認是你本人</div>
-      <div class="tfa-p">請輸入帳號密碼與驗證器 6 碼。</div>
+      <div class="tfa-p">${tpSocial() ? '請輸入驗證器 6 碼。' : '請輸入帳號密碼與驗證器 6 碼。'}</div>
       ${tpAccountConfirm('tp-mg-pass')}
       <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>驗證器 6 碼</span><button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpFetchCode()">從驗證器取得</button></div>
       ${tpCodeBox('tp-code', tp.totpErr)}
@@ -9790,6 +9795,18 @@ function tpApple(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 24 24
 function tpFb(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><text x="13.6" y="19.2" font-size="19" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial,Helvetica,sans-serif">f</text></svg>`; }
 function tpProv(p, n) { return p === 'apple' ? tpApple(n) : p === 'facebook' ? tpFb(n) : tpG(n); }
 const tpGuest = () => !tpCond.loggedIn;
+// Router App 是社群登入（Google／Apple／Facebook）：沒有 ASUS 帳號密碼，重新登入 = 再跑一次社群登入；Portal 才是帳號＋密碼
+const tpSocial = () => tp && tp.origin === 'app';
+const tpAcctName = () => tpCond.hasEmail ? TP_EMAIL : (tp.emailDraft || 'tim yang');
+function tpSocialReauth(back, fn) { tp.reauthBack = back; tp.reauthFn = fn; tp.reauthMode = true; tp.loginProv = tpCond.provider; tpGo('login-provider'); }
+function tpProviderBack() { if (tp.reauthMode) { tp.reauthMode = false; tpGo(tp.reauthBack || 'sec-home'); } else tpGo('login'); }
+function tpProviderGo() {
+  if (tp.reauthMode) {
+    if (!tpCond.loginOk) return tpToast('登入失敗，請再試一次');
+    tp.reauthMode = false; const fn = tp.reauthFn; tp.reauthFn = null; return fn && fn();
+  }
+  tpGo('login-wait');
+}
 function tpAvIcon(n) {
   if (tpGuest()) return `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="#3b8fe3" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
   return tpProv(tpCond.provider, n);
@@ -9810,12 +9827,13 @@ function tpLoginDone() {
 function tpG(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.1.8-4.6l-7.9-6.2C1 16.4 0 20.1 0 24s1 7.6 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.9 2.3-8.6 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>`; }
 function tpMaskedNew() { const [u, d] = (tp.emailDraft || '').split('@'); return u ? u.slice(0, 2) + '****@' + (d || '') : ''; }
 function tpReauth(h, p, back) {
+  const so = tpSocial(), P = TP_PROV[tpCond.provider];
   return tpPage({ onLeft: back, title: tp.screen === 'rs-reauth' ? '重設管理員密碼' : '帳號安全', body:`
     ${tpHero('user', 'blue')}
-    <div class="tfa-h">${h}</div>
-    <div class="tfa-p">${p}</div>
+    <div class="tfa-h">${so ? '重新登入 ' + P.name : h}</div>
+    <div class="tfa-p">${so ? '為了安全，請再登入一次。' : p}</div>
     ${tpAccountConfirm('tp-re-pass')}`,
-    footer: tpBtn('確認', 'tpReauthSubmit()') });
+    footer: tpBtn(so ? '以 ' + P.name + ' 繼續' : '確認', 'tpReauthSubmit()') });
 }
 
 // ── 導覽與流程 ──────────────────────────────────────────────────────────────
@@ -9824,6 +9842,7 @@ function tpSig(screen) {
   const rc = tp.flow !== 'enable';
   if (screen === 'rs-denied') s = 'denied-' + tp.deny;
   else if (screen === 'login' && tp.loginPerm) s = 'login-perm';
+  else if (screen === 'login-provider' && tp.reauthMode) s = 'reauth-provider';
   else if (screen === 'app-drawer' && !tpCond.loggedIn) s = 'drawer-guest';
   else if (screen === 'done') s = rc ? 'done-recover' : 'done-enable';
   else if (screen === 'mg-verify') s = 'mg-verify-' + tp.action;
@@ -9929,10 +9948,15 @@ function tpStartManage(a) { tp.flow = 'reissue'; tp.action = a; tp.totpErr = '';
 function tpStartRecover(a) { tp.flow = 'recover'; tp.action = a; tpGo('rc-reauth'); }
 function tpRsStart() { tpGo(tpCond.tfaOn ? 'rs-intro' : 'rs-need-2fa'); }
 function tpReauthSubmit() {
+  const scr = tp.screen;
+  const next = () => {
+    if (scr === 'en-reauth') { if (tpCond.tfaOn) return tpGo('en-already'); return tpGo(tpCond.hasEmail ? 'em-send' : 'em-input'); }
+    if (scr === 'rs-reauth') return tpGo('rs-pick');
+    if (scr === 'rc-reauth') return tpGo('em-send');
+  };
+  if (tpSocial()) return tpSocialReauth(scr, next);
   if (!tpPwCheck('tp-re-pass')) return;
-  if (tp.screen === 'en-reauth') { if (tpCond.tfaOn) return tpGo('en-already'); return tpGo(tpCond.hasEmail ? 'em-send' : 'em-input'); }
-  if (tp.screen === 'rs-reauth') return tpGo('rs-pick');
-  if (tp.screen === 'rc-reauth') return tpGo('em-send');
+  next();
 }
 function tpEmailSubmit() {
   const v = tpVal('tp-email');
@@ -9940,15 +9964,19 @@ function tpEmailSubmit() {
   tp.emailDraft = v; tpSendCode('bind');
 }
 function tpMgSubmit() {
-  if (!tpPwCheck('tp-mg-pass')) return;
+  if (!tpSocial() && !tpPwCheck('tp-mg-pass')) return;
   const v = tpVal('tp-code-input');
   if (v.length < 6) return tpErr('請輸入 6 位數驗證碼。');
   if (tp.fails >= 5) return tpErr('錯誤次數過多，已暫時鎖定，請稍後再試。');
   const r = tpCheck(tp.secret, v);
   if (!r.ok) { tp.fails++; return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : `6 碼不正確，請再試一次（${tp.fails}/5）。`); }
-  tp.used.push(r.key); tp.fails = 0;
-  if (tp.action === 'disable') return tpDisableDone();
-  tpGenPending(); tpGo('qr');
+  const done = () => {
+    tp.used.push(r.key); tp.fails = 0;
+    if (tp.action === 'disable') return tpDisableDone();
+    tpGenPending(); tpGo('qr');
+  };
+  if (tpSocial()) return tpSocialReauth('mg-verify', done);
+  done();
 }
 function tpDisableDone() { tpCond.tfaOn = false; tp.secret = ''; tp.authAdded = false; tpToast('已寄出關閉通知信'); tpGo('off-done'); }
 function tpGenPending() {
@@ -10090,7 +10118,7 @@ function tpAuthHtml(inSheet) {
   const person = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg>';
   const gh = tpCodeAt('GITHUB-DEMO', tpStep(0));
   const rows = ents.map(en => { const c = tpCurrent(en.secret), used = tpIsUsed(en.secret);
-    return `<div class="ma-row ma-code-row${tp.autoTap === en.secret ? ' tap' : ''}" onclick="tpAuthTap('${en.secret}')"><div class="ma-av dark">${person}</div><div class="ma-main"><div class="ma-name">ASUS${en.tag ? `<span class="ma-tag">${en.tag}</span>` : ''}${used ? '<span class="ma-tag">這組已用過</span>' : ''}</div><div class="ma-sub">${TP_EMAIL}</div><div class="ma-code" style="${used ? 'color:#a19f9d;' : ''}">${fmt(c)}${ring}</div></div><span class="ma-chev">›</span></div>`; }).join('');
+    return `<div class="ma-row ma-code-row${tp.autoTap === en.secret ? ' tap' : ''}" onclick="tpAuthTap('${en.secret}')"><div class="ma-av dark">${person}</div><div class="ma-main"><div class="ma-name">ASUS${en.tag ? `<span class="ma-tag">${en.tag}</span>` : ''}${used ? '<span class="ma-tag">這組已用過</span>' : ''}</div><div class="ma-sub">${tpAcctName()}</div><div class="ma-code" style="${used ? 'color:#a19f9d;' : ''}">${fmt(c)}${ring}</div></div><span class="ma-chev">›</span></div>`; }).join('');
   const needScan = tp.pending && !tp.pendingAdded;
   const ham = '<svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
   const srch = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21" stroke-linecap="round"/></svg>';
@@ -10339,7 +10367,8 @@ const TP_PAGES = [
   ['6_042', 'denied-ip_mismatch', '被拒絕：Portal 與路由器 WAN IP 不一致（ip_mismatch）', () => tpJump({ tfaOn:true }, 'portal', () => { tp.deny = 'ip_mismatch'; tpGo('rs-denied'); })],
   ['6_043', 'denied-invalid', '被拒絕：驗證未通過（invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'invalid'; tpGo('rs-denied'); })],
   ['6_044', 'denied-timeout', '被拒絕：雲端逾時，新密碼不寫入', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'timeout'; tpGo('rs-denied'); })],
-  ['6_057', 'acct-forgot', '重新登入時忘記 ASUS 帳號密碼：寄重設連結到帳號信箱', () => tpJump({}, 'app', () => { tp.screenFrom = 'en-reauth'; tpGo('acct-forgot'); })],
+  ['6_057', 'acct-forgot', 'Portal 重新登入時忘記 ASUS 帳號密碼：寄重設連結到帳號信箱', () => tpJump({}, 'portal', () => { tp.screenFrom = 'en-reauth'; tpGo('acct-forgot'); })],
+  ['6_058', 'reauth-provider', '社群重新登入：Router App 重新登入 Apple（取代輸入密碼）', () => tpJump({ provider:'apple', hasEmail:false }, 'app', () => { tp.flow = 'enable'; tp.screen = 'en-reauth'; tpSocialReauth('en-reauth', () => tpGo('em-input')); })],
   ['6_050', 'rc-choose', '拿不到驗證碼：重新開啟或關閉（不用恢復原廠、不用等待）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rc-choose'))],
   ['6_051', 'rc-reauth', '拿不到驗證碼：當下重新登入', () => tpJump({ tfaOn:true }, 'app', () => tpStartRecover('reissue'))],
   ['6_052', 'rc-em-send', '拿不到驗證碼：寄送信箱驗證碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpGo('em-send'); })],
