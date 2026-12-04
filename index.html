@@ -7384,6 +7384,9 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tfa-warn { background:#fff6e5; border-radius:12px; padding:11px 13px; font-size:13px; color:#7a5200; margin-bottom:12px; }
 .tfa-banner { border-radius:12px; padding:10px 13px; font-size:13.5px; margin:4px 0 12px; }
 .tfa-banner.ok { background:#e6f4ea; color:#1e6b34; }
+.tp-ok-badge { display:flex; align-items:center; gap:10px; background:#e6f4ea; color:#1e6b34; border-radius:14px; padding:12px 14px; font-size:16px; font-weight:600; margin:4px 0 12px; }
+.tp-ok-ic { position:relative; display:inline-flex; }
+.tp-ok-ic > i { position:absolute; right:-7px; bottom:-6px; display:flex; background:#fff; border-radius:50%; padding:1.5px; }
 .tfa-banner.err { background:#fde8e7; color:#b3261e; }
 .tfa-banner.info { background:#e8f0fd; color:#1d4fa8; }
 .tfa-field-label { font-size:13px; color:#55585e; margin:12px 0 6px; }
@@ -9398,7 +9401,7 @@ const TP_SCREENS = {
           <div style="width:96px;height:96px;border-radius:50%;background:#efefef;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">${tpProv(tpCond.provider, 56)}</div>
           <div style="font-size:22px;color:#3a3d42;">tim yang</div><div style="font-size:16px;color:#6c6f75;">${tpCond.hasEmail ? TP_EMAIL : '尚未綁定 Email'}</div>
         </div>
-        <button class="tfa-option" style="outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('sec-home')"><span>${tfaI.key}</span><span><div class="tfa-option-title">Two-step verification</div><div class="tfa-option-desc">${tpCond.tfaOn ? '已開啟' : '未開啟 · 建議開啟，忘記路由器密碼時可自行重設'}</div></span><span class="tfa-option-chev">${tpCond.tfaOn ? '' : '<i class="tp-dot" style="position:static;display:inline-block;margin-right:6px;"></i>'}${tfaI.chev}</span></button>
+        <button class="tfa-option" style="${tpCond.tfaOn ? '' : 'outline:2px dashed #e0861b;outline-offset:2px;'}" onclick="tpGo('sec-home')"><span class="tp-ok-ic">${tfaI.key}${tpCond.tfaOn ? '<i>' + tpCheckIc(15) + '</i>' : ''}</span><span><div class="tfa-option-title">Two-step verification</div><div class="tfa-option-desc" style="${tpCond.tfaOn ? 'color:#1e7a3a;font-weight:600;' : ''}">${tpCond.tfaOn ? '已開啟' : '未開啟 · 建議開啟，忘記路由器密碼時可自行重設'}</div></span><span class="tfa-option-chev">${tpCond.tfaOn ? '' : '<i class="tp-dot" style="position:static;display:inline-block;margin-right:6px;"></i>'}${tfaI.chev}</span></button>
       </div>
       <div class="tfa-footer"><button class="tfa-btn tfa-btn-primary" onclick="tpToast('示範：登出')">Logout account</button><button class="tfa-btn tfa-btn-text" onclick="tpToast('示範：刪除帳號')">Delete account</button></div>
     </div>`;
@@ -9470,7 +9473,7 @@ const TP_SCREENS = {
     return tpPage({ left:'close', onLeft:'tpExit()', title:'雙因驗證', body:`
       <div class="tfa-h">雙因驗證（TOTP）</div>
       <div class="tfa-p">用驗證器 App 產生 6 碼，忘記管理員密碼時可自行重設。</div>
-      ${on ? `<div class="tfa-banner ok">已開啟</div>`
+      ${on ? `<div class="tp-ok-badge">${tpCheckIc(24)}已開啟</div>`
            : `<div class="tfa-banner info">尚未開啟</div>`}
       <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定'}</div></div>`,
       footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
@@ -9588,7 +9591,7 @@ const TP_SCREENS = {
   manage() {
     const opt = (icon, t, d, c) => `<button class="tfa-option" onclick="${c}"><span>${tfaI[icon]}</span><span><div class="tfa-option-title">${t}</div><div class="tfa-option-desc">${d}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
     return tpPage({ onLeft:"tpGo('sec-home')", title:'管理驗證器', body:`
-      <div class="tfa-h">雙因驗證已開啟</div>
+      <div class="tp-ok-badge">${tpCheckIc(24)}雙因驗證已開啟</div>
       ${opt('phone', '換發驗證器', '換新手機或換驗證器', "tpStartManage('reissue')")}
       ${opt('warn', '關閉雙因驗證', '關閉後無法用 6 碼重設密碼', "tpStartManage('disable')")}
       <div style="text-align:center;margin-top:6px;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`,
@@ -9795,6 +9798,8 @@ function tpApple(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 24 24
 function tpFb(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1877F2"/><text x="13.6" y="19.2" font-size="19" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial,Helvetica,sans-serif">f</text></svg>`; }
 function tpProv(p, n) { return p === 'apple' ? tpApple(n) : p === 'facebook' ? tpFb(n) : tpG(n); }
 const tpGuest = () => !tpCond.loggedIn;
+const tpCheckIc = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="12" cy="12" r="12" fill="#34a853"/><path d="M6.5 12.4l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function tpSyncAccountLink() { document.querySelectorAll('.tp-account-link').forEach(a => { a.innerHTML = tpCond.tfaOn ? '雙因驗證 <span style="color:#1e7a3a;font-weight:600;">✓ 已開啟</span>' : '雙因驗證'; }); }
 // Router App 是社群登入（Google／Apple／Facebook）：沒有 ASUS 帳號密碼，重新登入 = 再跑一次社群登入；Portal 才是帳號＋密碼
 const tpSocial = () => tp && tp.origin === 'app';
 const tpAcctName = () => tpCond.hasEmail ? TP_EMAIL : (tp.emailDraft || 'tim yang');
@@ -9814,7 +9819,7 @@ function tpAvIcon(n) {
 function tpDrawerTop() {
   if (tpGuest()) return `<div class="tp-dr-acct" style="cursor:default;"><div class="tp-dr-av" style="background:#2f7de1;"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="9" r="3.6"/><path d="M7.5 20c.6-3.2 3.1-5 6.5-5s5.9 1.8 6.5 5"/><path d="M2.5 12h6M6 9l3 3-3 3"/></svg></div><div class="tp-dr-t" style="flex:1;">Not logged in</div><button class="tp-login-btn" onclick="tpGo('login')">Login</button></div>`;
   const p = tpCond.provider;
-  return `<div class="tp-dr-acct" onclick="tpGo('app-account')"><div class="tp-dr-av" style="position:relative;">${tpProv(p, 34)}${tpCond.tfaOn ? '' : '<i class="tp-dot" style="top:0;right:0;"></i>'}</div><div><div class="tp-dr-t">${TP_PROV[p].name} <span style="color:#b0b3b8;">›</span></div><div class="tp-dr-s" style="color:#55585e;">${tpCond.hasEmail ? TP_EMAIL : 'tim yang'}</div></div></div>`;
+  return `<div class="tp-dr-acct" onclick="tpGo('app-account')"><div class="tp-dr-av" style="position:relative;">${tpProv(p, 34)}${tpCond.tfaOn ? '<i style="position:absolute;right:-3px;bottom:-3px;display:flex;background:#fff;border-radius:50%;padding:1.5px;">' + tpCheckIc(16) + '</i>' : '<i class="tp-dot" style="top:0;right:0;"></i>'}</div><div><div class="tp-dr-t">${TP_PROV[p].name} <span style="color:#b0b3b8;">›</span></div><div class="tp-dr-s" style="color:#55585e;">${tpCond.hasEmail ? TP_EMAIL : 'tim yang'}</div></div></div>`;
 }
 function tpLoginStart(p) { tp.loginProv = p; tp.loginPerm = true; tpRepaint(); markCurrentPage('tp:login-perm'); }
 function tpLoginPermCancel() { tp.loginPerm = false; tpRepaint(); markCurrentPage('tp:login'); }
@@ -10264,6 +10269,7 @@ function tpSetCond(k, raw) {
 }
 function tpRenderControls() {
   const el = document.getElementById('tfa-ctrl'); if (!el || !tp) return;
+  tpSyncAccountLink();
   const s = tp.screen, ev = [];
   const secret = tp.pending && tp.pendingAdded ? tp.pending : tp.secret;
   if (['em-code'].includes(s)) {
