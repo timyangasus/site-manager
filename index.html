@@ -9439,10 +9439,16 @@ const TP_SCREENS = {
     const app = tp.origin === 'app';
     const m = Math.floor(tp.qrLeft / 60), s = String(tp.qrLeft % 60).padStart(2, '0');
     return tpPage({ onLeft: "tpToast('離開就要重新取得新的 QR 碼')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
-      <div class="tfa-h">用驗證器掃描 QR 碼</div>
-      <div class="tfa-p">${app ? '按「加入驗證器」，或複製金鑰。' : '用驗證器 App 掃描。'}</div>
+      ${app ? `${tpHero('phone', 'blue')}
+      <div class="tfa-h">加入驗證器</div>
+      <div class="tfa-p">同一支手機無法掃自己的畫面，點下方按鈕即可直接加入。</div>
+      <div class="tp-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="flex:1;">${tpFmtKey(tp.pending)}</span><button class="tfa-forgot" style="margin:0;padding:4px 6px;font-size:13px;" onclick="tpCopyKey()">複製</button></div>
+      ${tp.qrShow ? `<div class="tp-qr">${tfaQrSvg(tp.pending)}</div>` : ''}
+      <div style="text-align:center;margin-top:8px;"><button class="tfa-forgot" onclick="tpToggleQr()">${tp.qrShow ? '收起 QR 碼' : '用另一台裝置掃描 QR 碼'}</button></div>`
+      : `<div class="tfa-h">用驗證器掃描 QR 碼</div>
+      <div class="tfa-p">用手機上的驗證器 App 掃描。</div>
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
-      <div class="tp-key">${tpFmtKey(tp.pending)}</div>
+      <div class="tp-key">${tpFmtKey(tp.pending)}</div>`}
       <div class="tfa-warn" style="margin-top:12px;"><b>只顯示這一次</b>，${m}:${s} 內有效。</div>`,
       footer: (app ? tpBtn('加入驗證器', 'tpOpenAuth(true)') : '')
             + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
@@ -9739,6 +9745,8 @@ function tpTypePw(id) {
   };
   tpLater(step, 800);
 }
+function tpCopyKey() { try { navigator.clipboard && navigator.clipboard.writeText(tp.pending || ''); } catch (e) {} tpToast('已複製金鑰'); }
+function tpToggleQr() { tp.qrShow = !tp.qrShow; tpRepaint(); }
 function tpAcctResetSent() { tpToast('已寄出重設連結'); }
 function tpAfter(screen) {
   if (['en-reauth', 'rs-reauth', 'rc-reauth'].includes(screen)) tpTypePw('tp-re-pass');
@@ -9828,6 +9836,7 @@ function tpMgSubmit() {
 }
 function tpDisableDone() { tpCond.tfaOn = false; tp.secret = ''; tp.authAdded = false; tpToast('已寄出關閉通知信'); tpGo('off-done'); }
 function tpGenPending() {
+  tp.qrShow = false;
   tp.pending = tpMakeSecret(); tp.pendingAdded = false; tp.qrLeft = 600; tp.totpErr = '';
   if (tpQrTimer) clearInterval(tpQrTimer);
   tpQrTimer = setInterval(() => {
