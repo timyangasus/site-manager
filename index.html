@@ -9186,6 +9186,21 @@ TFA_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：
 .tp-account-link { display:none; }
 body.tp-portal .tp-account-link { display:block; }
 body.tp-portal .account-change-email:not(.tp-account-link) { margin-bottom:6px; }
+/* Router App：drawer、紅點、提示卡片 */
+.tp-dot { position:absolute; top:-1px; right:-1px; width:11px; height:11px; border-radius:50%; background:#e53935; border:2px solid #fff; display:block; }
+.tp-banner { margin:14px 14px 0; background:#f3f8ff; border:1px solid #cfe0fb; border-radius:14px; padding:12px 14px; }
+.tp-drawer-wrap { position:relative; height:100%; background:#fff; }
+.tp-drawer { position:absolute; top:0; left:0; bottom:0; width:86%; overflow-y:auto; background:#fff; padding-top:40px; }
+.tp-drawer-dim { position:absolute; top:0; right:0; bottom:0; width:14%; background:rgba(0,0,0,.28); cursor:pointer; }
+.tp-dr-acct { display:flex; align-items:center; gap:14px; padding:14px 16px; border-bottom:1px solid #ececf0; cursor:pointer; }
+.tp-dr-av { width:52px; height:52px; border-radius:50%; background:#efefef; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.tp-dr-t { font-size:19px; color:#1c1c1e; } .tp-dr-s { font-size:14px; color:#3b8fe3; }
+.tp-dr-row { display:flex; align-items:center; gap:14px; padding:10px 16px; border-bottom:1px solid #ececf0; }
+.tp-dr-row img { width:34px; height:34px; object-fit:contain; } .tp-dr-row > div { flex:1; } .tp-dr-chev { margin-left:auto; flex-shrink:0; }
+.tp-dr-local { display:flex; align-items:center; gap:14px; font-size:20px; font-weight:600; padding:30px 16px 12px; }
+.tp-dr-localic { width:46px; height:46px; border-radius:50%; background:#1c1c1e; display:flex; align-items:center; justify-content:center; }
+.tp-dr-h { color:#3b8fe3; font-weight:700; font-size:20px; padding:30px 16px 6px; }
+.tp-dr-more { display:flex; align-items:center; padding:12px 16px; border-top:1px solid #ececf0; }
 /* 驗證器 App（手機） */
 .tp-auth { min-height:100%; background:#f2f2f7; padding:8px 16px 40px; display:flex; flex-direction:column; }
 .tp-auth-top { display:flex; align-items:baseline; justify-content:space-between; margin:10px 2px 14px; }
@@ -9322,15 +9337,20 @@ const TP_SCREENS = {
     const ic = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f6bdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     return `<div class="tfa-ah">
       <div class="tfa-ah-top">
-        <div class="tfa-ah-avatar demo-hint-ring" style="cursor:pointer;outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('app-account')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2f6bdb" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5"/></svg></div>
+        <div class="tfa-ah-avatar" style="cursor:pointer;position:relative;" onclick="tpGo('app-drawer')">${tpG(26)}${tpCond.tfaOn ? '' : '<i class="tp-dot"></i>'}</div>
         <div class="tfa-ah-title">首頁</div>
       </div>
       <div class="tfa-ah-dev">
         <div class="tfa-ah-dev-l"><img src="${TFA_IMG}" alt="">ZenWiFi BT10</div>
         <div class="tfa-ah-dev-m">LAN IP <b>192.168.50.1</b>網路名稱<b>ASUS/ASUS_5G/ASUS_6G</b></div>
       </div>
-      <div class="tfa-ah-h">即時流量</div>
-      <div class="tfa-small" style="text-align:center;margin:30px 20px;">（示範：首頁內容省略，從左上角頭像進入帳號）</div>
+      ${!tpCond.tfaOn && !tp.bannerOff ? `<div class="tp-banner">
+        <div style="font-weight:700;font-size:15px;margin-bottom:3px;">開啟雙因驗證</div>
+        <div class="tfa-small" style="color:#55585e;margin-bottom:10px;">忘記路由器密碼時，可以自己用驗證器 6 碼重設，不必恢復原廠。</div>
+        <div style="display:flex;gap:8px;"><button class="tfa-btn tfa-btn-primary" style="height:38px;font-size:15px;" onclick="tpStartEnable()">立即設定</button><button class="tfa-btn tfa-btn-text" style="height:38px;font-size:15px;width:auto;padding:0 14px;" onclick="tp.bannerOff=true;tpGo('app-home')">稍後</button></div>
+      </div>` : ''}
+      <div class="tfa-ah-h">Real-Time Traffic</div>
+      <div class="tfa-small" style="text-align:center;margin:30px 20px;">（示範：首頁內容省略）</div>
       <div class="tfa-ah-tabs">
         <div class="tfa-ah-tab on">${ic('<path d="M4 11l8-7 8 7v9H4z"/>')}首頁</div>
         <div class="tfa-ah-tab">${ic('<rect x="3" y="7" width="13" height="10" rx="1"/><rect x="13" y="4" width="7" height="14" rx="1.5"/>')}裝置</div>
@@ -9339,16 +9359,35 @@ const TP_SCREENS = {
       </div>
     </div>`;
   },
-  // 6_006 Router App 帳號頁（入口：雙因驗證）
-  'app-account'() {
-    return tpPage({ onLeft:"tpGo('app-home')", title:'帳號', body:`
-      <div style="text-align:center;margin:6px 0 16px;">
-        <div style="width:72px;height:72px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">${tfaI.user}</div>
-        <div style="font-weight:700;font-size:17px;">ASUS</div><div class="tfa-small">${TP_EMAIL}</div>
+  // 6_006 Router App 側邊欄 drawer（最上面是帳號列）
+  'app-drawer'() {
+    const dev = (n, sub) => `<div class="tp-dr-row"><img src="${TFA_IMG}" alt=""><div><div class="tp-dr-t">${n}</div>${sub ? `<div class="tp-dr-s">${sub}</div>` : ''}</div><span class="tp-dr-chev">${tfaI.chev}</span></div>`;
+    const more = (t, d) => `<div class="tp-dr-more"><div><div class="tp-dr-t" style="font-size:16px;">${t}</div>${d ? `<div class="tp-dr-s">${d}</div>` : ''}</div><span class="tp-dr-chev">${tfaI.chev}</span></div>`;
+    return `<div class="tp-drawer-wrap">
+      <div class="tp-drawer">
+        <div class="tp-dr-acct" onclick="tpGo('app-account')"><div class="tp-dr-av" style="position:relative;">${tpG(34)}${tpCond.tfaOn ? '' : '<i class="tp-dot" style="top:0;right:0;"></i>'}</div><div><div class="tp-dr-t">Google <span style="color:#b0b3b8;">›</span></div><div class="tp-dr-s" style="color:#55585e;">${TP_EMAIL}</div></div></div>
+        ${dev('ZenWiFi BT6')}${dev('ZenWiFi BT7')}${dev('ZenWiFi ET8')}
+        <div class="tp-dr-local"><span class="tp-dr-localic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M8 11a5.5 5.5 0 018 0M10.5 8.5a2 2 0 013 0"/></svg></span>Local Devices</div>
+        ${dev('ZenWiFi BT8', 'Home')}${dev('ZenWiFi BT10', 'Home')}
+        <div class="tp-dr-h">More</div>
+        ${more('App Settings', 'Theme, Face ID &amp; Passcode, Language...')}${more('About')}${more('ASUS Support')}${more('Software Insight')}${more('FAQ')}${more('Feedback')}
       </div>
-      <button class="tfa-option demo-hint-ring" style="outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('sec-home')"><span>${tfaI.key}</span><span><div class="tfa-option-title">雙因驗證</div><div class="tfa-option-desc">${tpCond.tfaOn ? '已開啟' : '未開啟'}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>
-      <button class="tfa-option" onclick="tpToast('示範：帳號設定')"><span>${tfaI.user}</span><span><div class="tfa-option-title">帳號設定</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`,
-      footer: tpBtn('登出', "tpToast('示範：登出')", 'danger') });
+      <div class="tp-drawer-dim" onclick="tpGo('app-home')"></div>
+    </div>`;
+  },
+  // 6_007 Router App 帳號頁（Account Management）：雙因驗證放在名片下方
+  'app-account'() {
+    return `<div class="tfa-app">
+      <div class="tfa-nav"><button class="tfa-nav-btn" onclick="tpGo('app-home')">${tfaI.close}</button><div class="tfa-nav-title">Account Management</div><span class="tfa-nav-spacer"></span></div>
+      <div class="tfa-body">
+        <div style="text-align:center;margin:26px 0 22px;">
+          <div style="width:96px;height:96px;border-radius:50%;background:#efefef;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">${tpG(56)}</div>
+          <div style="font-size:22px;color:#3a3d42;">tim yang</div><div style="font-size:16px;color:#6c6f75;">${TP_EMAIL}</div>
+        </div>
+        <button class="tfa-option" style="outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('sec-home')"><span>${tfaI.key}</span><span><div class="tfa-option-title">Two-step verification</div><div class="tfa-option-desc">${tpCond.tfaOn ? '已開啟' : '未開啟 · 建議開啟，忘記路由器密碼時可自行重設'}</div></span><span class="tfa-option-chev">${tpCond.tfaOn ? '' : '<i class="tp-dot" style="position:static;display:inline-block;margin-right:6px;"></i>'}${tfaI.chev}</span></button>
+      </div>
+      <div class="tfa-footer"><button class="tfa-btn tfa-btn-primary" onclick="tpToast('示範：登出')">Logout account</button><button class="tfa-btn tfa-btn-text" onclick="tpToast('示範：刪除帳號')">Delete account</button></div>
+    </div>`;
   },
   // 6_010 帳號安全（Router App 設定／Portal 帳號設定）
   'sec-home'() {
@@ -9592,6 +9631,7 @@ const TP_SCREENS = {
   },
   'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '要當下重新登入，才能用信箱驗證碼處理雙因驗證。', "tpGo('rc-choose')"); },
 };
+function tpG(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.3 5.7c4.3-4 6.8-9.9 6.8-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.1.8-4.6l-7.9-6.2C1 16.4 0 20.1 0 24s1 7.6 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.9 2.3-8.6 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>`; }
 function tpMaskedNew() { const [u, d] = (tp.emailDraft || '').split('@'); return u ? u.slice(0, 2) + '****@' + (d || '') : ''; }
 function tpReauth(h, p, back) {
   return tpPage({ onLeft: back, title: tp.screen === 'rs-reauth' ? '重設管理員密碼' : '帳號安全', body:`
@@ -9962,7 +10002,7 @@ function tpRenderControls() {
     <div class="tfa-c-sec"><div class="tfa-c-label">模擬事件</div><div class="tfa-c-events">${ev.join('')}</div></div>
     <div class="tfa-c-sec"><details><summary>操作說明與待確認事項</summary>
       <ol>
-        <li>入口（暫定，待 RD 確認）：Router App 左上頭像 → 帳號 → 雙因驗證；Portal 右上角 Account → 雙因驗證。</li>
+        <li>入口（暫定，待 RD 確認）：Router App 頭像 → 側邊欄 → 帳號列 → Account Management → Two-step verification（首頁另有紅點與可關閉的提示卡片）；Portal 右上角 Account → 雙因驗證。</li>
         <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
         <li>重設密碼：先開啟雙因；重新登入 → 選路由器 → 連線（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
         <li>拿不到驗證碼：任何要輸入 6 碼的畫面都有入口；信箱 6 碼重新開啟，不設等待期。</li>
@@ -9995,8 +10035,9 @@ registerFlow('totp', '6_TOTP',
 function tpJump(cond, origin, fn) { tpActivePreset = ''; tpCond = Object.assign({}, TP_COND_DEFAULT, cond || {}); tpStart(origin || 'app'); if (fn) fn(); }
 const tpToQr = (rc, origin) => () => tpJump({ tfaOn:rc }, origin, () => { tp.flow = rc ? 'recover' : 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); });
 const TP_PAGES = [
-  ['6_005', 'app-home', 'Router App 首頁：左上角頭像是帳號入口', null],
-  ['6_006', 'app-account', 'Router App 帳號頁：雙因驗證（未開啟／已開啟）', () => tpJump({}, 'app', () => tpGo('app-account'))],
+  ['6_005', 'app-home', 'Router App 首頁：頭像紅點與「開啟雙因驗證」提示卡片（可按稍後）', null],
+  ['6_006', 'app-drawer', 'Router App 側邊欄：最上面的帳號列進入帳號頁（未開啟時有紅點）', () => tpJump({}, 'app', () => tpGo('app-drawer'))],
+  ['6_007', 'app-account', 'Router App 帳號頁（Account Management）：雙因驗證放在名片下方', () => tpJump({}, 'app', () => tpGo('app-account'))],
   ['6_010', 'sec-home', '雙因驗證頁：狀態與開啟／管理入口（Router App 與 Portal 共用）', () => tpJump({}, 'app', () => tpGo('sec-home'))],
   ['6_011', 'en-reauth', '開啟雙因：當下重新登入 ASUS 帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
   ['6_012', 'en-already', '已開啟雙因：不能重複開啟，改走換發', () => tpJump({ tfaOn:true }, 'app', () => tpGo('en-already'))],
