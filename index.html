@@ -9387,7 +9387,7 @@ const TP_SCREENS = {
       <div class="tfa-body">
         <div style="text-align:center;margin:26px 0 22px;">
           <div style="width:96px;height:96px;border-radius:50%;background:#efefef;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">${tpG(56)}</div>
-          <div style="font-size:22px;color:#3a3d42;">tim yang</div><div style="font-size:16px;color:#6c6f75;">${TP_EMAIL}</div>
+          <div style="font-size:22px;color:#3a3d42;">tim yang</div><div style="font-size:16px;color:#6c6f75;">${tpCond.hasEmail ? TP_EMAIL : '尚未綁定 Email'}</div>
         </div>
         <button class="tfa-option" style="outline:2px dashed #e0861b;outline-offset:2px;" onclick="tpGo('sec-home')"><span>${tfaI.key}</span><span><div class="tfa-option-title">Two-step verification</div><div class="tfa-option-desc">${tpCond.tfaOn ? '已開啟' : '未開啟 · 建議開啟，忘記路由器密碼時可自行重設'}</div></span><span class="tfa-option-chev">${tpCond.tfaOn ? '' : '<i class="tp-dot" style="position:static;display:inline-block;margin-right:6px;"></i>'}${tfaI.chev}</span></button>
       </div>
@@ -10110,8 +10110,8 @@ function tpTick() {
 
 // ── 測試控制 ────────────────────────────────────────────────────────────────
 const TP_PRESETS = [
-  ['A', '開啟雙因（已有 Email）', 'app', {}, () => tpGo('sec-home')],
-  ['B', '開啟雙因（沒有 Email，先綁定）', 'app', { hasEmail:false }, () => tpGo('sec-home')],
+  ['A', '開啟雙因（已有 Email）', 'app', {}, () => tpGo('app-account')],
+  ['B', '開啟雙因（沒有 Email，先綁定）', 'app', { hasEmail:false }, () => tpGo('app-account')],
   ['B2', '已開啟，再按開啟→改走換發', 'app', { tfaOn:true }, () => tpStartEnable()],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpRsStart()],
   ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, () => tpRsStart()],
