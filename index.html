@@ -9222,7 +9222,30 @@ body.tp-portal .account-change-email:not(.tp-account-link) { margin-bottom:6px; 
 .tp-auth-back { margin-top:auto; padding-top:18px; }
 .tp-key { font-family:'SF Mono','Menlo',monospace; font-size:15px; letter-spacing:1px; word-break:break-all; text-align:center; background:#f4f6f9; border-radius:10px; padding:10px 8px; }
 .tp-qr { width:190px; height:190px; margin:6px auto 12px; border:1px solid #e3e6eb; border-radius:12px; padding:8px; background:#fff; }
-.tp-sheet-full { position:absolute; inset:0; z-index:32; background:#f2f2f7; overflow-y:auto; padding-top:54px; }
+.tp-sheet-full { position:absolute; inset:0; z-index:32; background:#f2f2f2; overflow:hidden; }
+.tfa-island { z-index:40 !important; } .tfa-statusbar { z-index:40 !important; }
+.tfa-screen.tp-authopen #tfa-clock { visibility:hidden; }
+.ma { position:absolute; inset:0; background:#f2f2f2; font-family:-apple-system,'SF Pro Text','Segoe UI','PingFang TC','Noto Sans TC',sans-serif; color:#201f1e; display:flex; flex-direction:column; }
+.ma-head { background:#0078d4; color:#fff; padding:54px 18px 12px; display:flex; align-items:center; gap:18px; flex-shrink:0; }
+.ma-head b { font-size:21px; font-weight:600; flex:1; }
+.ma-head-r { display:flex; gap:22px; align-items:center; }
+.ma-return { position:absolute; top:15px; left:32px; z-index:41; background:none; border:none; color:#fff; font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; padding:2px 6px; }
+.ma-body { flex:1; overflow-y:auto; }
+.ma-sec { font-size:13.5px; color:#605e5c; padding:12px 16px; background:#f8f8f8; border-bottom:1px solid #e1dfdd; }
+.ma-row { display:flex; align-items:center; gap:14px; padding:12px 14px 12px 14px; background:#fff; border-bottom:1px solid #e1dfdd; }
+.ma-code-row { cursor:pointer; }
+.ma-av { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; align-self:flex-start; }
+.ma-av.light { background:#edebe9; } .ma-av.dark { background:#484644; } .ma-av.black { background:#111; }
+.ma-main { flex:1; min-width:0; }
+.ma-name { font-size:17px; } .ma-sub { font-size:15px; color:#605e5c; }
+.ma-tag { display:inline-block; font-size:10.5px; color:#b8650e; background:#fff1dc; border-radius:5px; padding:0 6px; margin-left:8px; vertical-align:2px; }
+.ma-code { display:flex; align-items:center; gap:10px; margin-top:6px; font-size:34px; color:#0078d4; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+.ma-chev { color:#a19f9d; font-size:26px; flex-shrink:0; }
+.ma-hint { text-align:center; color:#8a8886; font-size:12px; padding:14px; }
+.ma-fab { position:absolute; right:18px; bottom:94px; width:56px; height:56px; border-radius:50%; border:none; background:#0078d4; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,.28); cursor:pointer; }
+.ma-tabs { display:flex; border-top:1px solid #e1dfdd; background:#fafafa; padding:6px 0 26px; flex-shrink:0; }
+.ma-tabs > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; color:#605e5c; }
+.ma-tabs > div.on { color:#0078d4; }
 </style>
 <script>
 // ── 6_TOTP 資料與狀態 ───────────────────────────────────────────────────────
@@ -9970,18 +9993,38 @@ function tpAuthEntries() {
 }
 function tpAuthHtml(inSheet) {
   const ents = tpAuthEntries(), left = tpLeftSec();
-  const ring = `<svg class="tp-auth-ring" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#e3e6eb" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="${left <= 5 ? '#d93025' : '#2f6bdb'}" stroke-width="3" stroke-dasharray="${(left / 30 * 75.4).toFixed(1)} 75.4" transform="rotate(-90 15 15)"/><text x="15" y="19" text-anchor="middle" font-size="10" fill="#55585e">${left}</text></svg>`;
-  const cards = ents.map(en => { const c = tpCurrent(en.secret), used = tpIsUsed(en.secret); return `<div class="tp-auth-card" onclick="tpAuthTap('${en.secret}')"><div><div class="tp-auth-name"><b>ASUS</b> · ${tpMaskedEmail()}${en.tag ? `<span class="tp-auth-tag">${en.tag}</span>` : ''}${used ? '<span class="tp-auth-tag">這組已用過</span>' : ''}</div><div class="tp-auth-code" style="${used ? 'color:#b0b3b8;' : ''}">${c.slice(0, 3)} ${c.slice(3)}</div></div>${ring}</div>`; }).join('');
+  const ring = `<svg class="ma-ring" width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="#cfe3f6" stroke-width="2.5"/><circle cx="17" cy="17" r="14" fill="none" stroke="${left <= 5 ? '#d13438' : '#0078d4'}" stroke-width="2.5" stroke-dasharray="${(left / 30 * 88).toFixed(1)} 88" transform="rotate(-90 17 17)"/><text x="17" y="21.5" text-anchor="middle" font-size="12" fill="${left <= 5 ? '#d13438' : '#0078d4'}">${left}</text></svg>`;
+  const fmt = c => c.slice(0, 3) + ' ' + c.slice(3);
+  const person = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg>';
+  const gh = tpCodeAt('GITHUB-DEMO', tpStep(0));
+  const rows = ents.map(en => { const c = tpCurrent(en.secret), used = tpIsUsed(en.secret);
+    return `<div class="ma-row ma-code-row" onclick="tpAuthTap('${en.secret}')"><div class="ma-av dark">${person}</div><div class="ma-main"><div class="ma-name">ASUS${en.tag ? `<span class="ma-tag">${en.tag}</span>` : ''}${used ? '<span class="ma-tag">這組已用過</span>' : ''}</div><div class="ma-sub">${TP_EMAIL}</div><div class="ma-code" style="${used ? 'color:#a19f9d;' : ''}">${fmt(c)}${ring}</div></div><span class="ma-chev">›</span></div>`; }).join('');
   const needScan = tp.pending && !tp.pendingAdded;
-  return `<div class="tp-auth"><div class="tp-auth-top"><b>驗證器</b><small>示範：代表手機上任一款 TOTP App</small></div>
-    ${cards || '<div class="tp-auth-empty">尚未新增任何帳號</div>'}
-    ${needScan ? `<button class="tfa-btn tfa-btn-primary" onclick="tpAddAuth()">掃描 QR 碼（示範）</button>` : ''}
-    ${ents.length ? '<div class="tp-auth-hint">示範：點一下 6 碼，自動填入輸入欄</div>' : ''}
-    ${inSheet ? `<div class="tp-auth-back">${tpBtn('返回 Router App', 'tpCloseAuth()', 'secondary')}</div>` : ''}</div>`;
+  const ham = '<svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+  const srch = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21" stroke-linecap="round"/></svg>';
+  const plus = '<svg width="24" height="24" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>';
+  const brief = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8a8886" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M3 13h18"/></svg>';
+  const ghMark = '<svg width="30" height="30" viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+  const qr = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2v2" stroke-linecap="round"/></svg>';
+  const idc = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8a8886" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="14" rx="2"/><path d="M6 9h5M6 12.5h4M14 10.5h4" stroke-linecap="round"/></svg>';
+  return `<div class="ma">
+    ${inSheet ? '<button class="ma-return" onclick="tpCloseAuth()">‹ Router App</button>' : ''}
+    <div class="ma-head"><span>${ham}</span><b>Authenticator</b><span class="ma-head-r">${srch}<span onclick="${needScan ? 'tpAddAuth()' : ''}">${plus}</span></span></div>
+    <div class="ma-body">
+      <div class="ma-sec">工作或學校帳戶</div>
+      <div class="ma-row"><div class="ma-av light">${brief}</div><div class="ma-main"><div class="ma-name">ASUS</div><div class="ma-sub">Tim_Yang@asus.com</div></div><span class="ma-chev">›</span></div>
+      <div class="ma-sec">僅使用代碼的帳戶</div>
+      <div class="ma-row"><div class="ma-av black">${ghMark}</div><div class="ma-main"><div class="ma-name">GitHub</div><div class="ma-sub">timyangasus</div><div class="ma-code">${fmt(gh)}${ring}</div></div><span class="ma-chev">›</span></div>
+      ${rows}
+      ${ents.length ? '<div class="ma-hint">示範：點一下 6 碼，自動填入輸入欄</div>' : ''}
+    </div>
+    ${needScan ? `<button class="ma-fab" onclick="tpAddAuth()">${qr}</button>` : ''}
+    <div class="ma-tabs"><div class="on"><svg width="26" height="26" viewBox="0 0 24 24" fill="#0078d4"><path d="M12 3l9 8h-2.5v9h-4.5v-6h-4v6H5.5v-9H3z"/></svg><span>Authenticator</span></div><div>${idc}<span>已驗證識別碼</span></div></div>
+  </div>`;
 }
 function tpRenderPhone() {
   const c = document.getElementById('tfa-content'), scr = document.getElementById('tfa-screen');
-  scr.classList.remove('home-bg', 'dark', 'kb');
+  scr.classList.remove('kb'); scr.classList.add('home-bg', 'dark');
   c.innerHTML = tpAuthHtml(false);
 }
 function tpOpenAuth(add) {
@@ -9989,10 +10032,12 @@ function tpOpenAuth(add) {
   tp.authOpen = true;
   const s = document.getElementById('tfa-sheet');
   s.innerHTML = `<div class="tp-sheet-full">${tpAuthHtml(true)}</div>`; s.classList.add('show');
+  const scr = document.getElementById('tfa-screen'); if (scr) scr.classList.add('dark', 'tp-authopen');
 }
 function tpCloseAuth(silent) {
   tp.authOpen = false;
   const s = document.getElementById('tfa-sheet'); if (s) { s.classList.remove('show'); s.innerHTML = ''; }
+  const scr = document.getElementById('tfa-screen'); if (scr) scr.classList.remove('dark', 'tp-authopen');
   if (!silent && tp.screen === 'qr') tpToast('已加入驗證器，請輸入 6 碼');
 }
 function tpAddAuth(quiet) {
