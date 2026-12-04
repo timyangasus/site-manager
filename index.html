@@ -9375,22 +9375,21 @@ const TP_SCREENS = {
     const on = tpCond.tfaOn;
     return tpPage({ left:'close', onLeft:'tpExit()', title:'雙因驗證', body:`
       <div class="tfa-h">雙因驗證（TOTP）</div>
-      <div class="tfa-p">用手機上的驗證器 App 產生 6 碼。重設路由器管理員密碼時需要它，<b>不需要原本的管理員密碼</b>。</div>
-      ${on ? `<div class="tfa-banner ok">已開啟。重設路由器管理員密碼時，要輸入驗證器上的 6 碼。</div>`
-           : `<div class="tfa-banner info">尚未開啟。沒有開啟的帳號，無法用 6 碼重設路由器管理員密碼。</div>`}
-      <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定（開啟時會先請你綁定）'}</div></div>
-      <div class="tfa-info">為什麼要信箱：拿不到密鑰時，信箱是唯一的線上管道；所有通知也寄到這裡。</div>`,
+      <div class="tfa-p">用驗證器 App 產生 6 碼，忘記管理員密碼時可自行重設。</div>
+      ${on ? `<div class="tfa-banner ok">已開啟</div>`
+           : `<div class="tfa-banner info">尚未開啟</div>`}
+      <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定'}</div></div>`,
       footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
             + tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text') });
   },
   // 6_011 開啟：當下重新登入
-  'en-reauth'() { return tpReauth('重新登入 ASUS 帳號', '開啟雙因驗證前，要當下重新登入一次，舊的登入狀態不接受。', "tpGo('sec-home')"); },
+  'en-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('sec-home')"); },
   // 6_012 已開啟 → 改走換發
   'en-already'() {
     return tpPage({ onLeft:"tpGo('sec-home')", body:`
       ${tpHero('check', 'green')}
       <div class="tfa-h">已經開啟雙因驗證</div>
-      <div class="tfa-p">這個帳號已開啟，不能重複開啟。要換新手機或換驗證器，請改走「換發」。</div>`,
+      <div class="tfa-p">換手機或換驗證器，請使用「換發」。</div>`,
       footer: tpBtn('換發驗證器', "tpStartManage('reissue')") + tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
   // 6_013 沒有 Email：先輸入並綁定
@@ -9398,7 +9397,7 @@ const TP_SCREENS = {
     return tpPage({ onLeft:"tpGo('en-reauth')", body:`
       ${tpHero('mail', 'blue')}
       <div class="tfa-h">先綁定一個 Email</div>
-      <div class="tfa-p">你的帳號還沒有已驗證的 Email。信箱是拿不到密鑰時唯一的線上管道，所有通知也會寄到這裡。</div>
+      <div class="tfa-p">用來接收驗證碼與通知。</div>
       <div class="tfa-field-label">Email</div>
       <input class="tfa-field" id="tp-email" type="email" value="${tpEsc(tp.emailDraft || 'wang.xm@example.com')}" autocomplete="off">
       <div class="tfa-err" id="tp-email-err"></div>`,
@@ -9410,9 +9409,8 @@ const TP_SCREENS = {
     return tpPage({ onLeft: rc ? "tpGo('rc-reauth')" : "tpGo('en-reauth')", body:`
       ${tpHero('mail', 'blue')}
       <div class="tfa-h">驗證帳號 Email</div>
-      <div class="tfa-p">我們會寄 6 位數驗證碼到帳號綁定的 Email。${rc ? '驗證後才能' + (tp.action === 'disable' ? '關閉雙因驗證。' : '重新開啟，舊密鑰作廢。') : '驗證後才會產生密鑰。'}</div>
-      <div class="tfa-card" style="text-align:center;font-size:18px;font-weight:600;">${tpMaskedEmail()}</div>
-      <div class="tfa-small">驗證碼 10 分鐘內有效、只能用一次、輸入錯 5 次作廢。</div>`,
+      <div class="tfa-p">我們會寄 6 位數驗證碼到這個信箱。</div>
+      <div class="tfa-card" style="text-align:center;font-size:18px;font-weight:600;">${tpMaskedEmail()}</div>`,
       footer: tpBtn('寄送驗證碼', `tpSendCode('${rc ? 'recover' : 'enable'}')`) });
   },
   // 6_015 輸入信箱 6 碼
@@ -9421,7 +9419,7 @@ const TP_SCREENS = {
     const back = tp.codePurpose === 'bind' ? "tpGo('em-input')" : "tpGo('em-send')";
     return tpPage({ onLeft: back, body:`
       <div class="tfa-h">輸入 6 位數驗證碼</div>
-      <div class="tfa-p">驗證碼已寄到 <b>${tpEsc(tp.codePurpose === 'bind' ? tpMaskedNew() : tpMaskedEmail())}</b>，10 分鐘內有效。</div>
+      <div class="tfa-p">驗證碼已寄到 <b>${tpEsc(tp.codePurpose === 'bind' ? tpMaskedNew() : tpMaskedEmail())}</b>。</div>
       ${tpCodeBox('tp-code', tp.codeErr)}
       <div class="tfa-err" id="tp-code-err">${tp.codeErr}</div>
       <button class="tfa-btn tfa-btn-text" id="tp-resend" style="width:auto;padding:0;" ${cd ? 'disabled' : ''} onclick="tpResendCode()">${cd ? `重新寄送（${tp.resendLeft} 秒）` : '沒收到？重新寄送'}</button>`,
@@ -9434,10 +9432,10 @@ const TP_SCREENS = {
     const m = Math.floor(tp.qrLeft / 60), s = String(tp.qrLeft % 60).padStart(2, '0');
     return tpPage({ onLeft: "tpToast('離開就要重新取得新的 QR 碼')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
       <div class="tfa-h">用驗證器掃描 QR 碼</div>
-      <div class="tfa-p">${app ? '同一支手機：按「加入驗證器」，或複製文字金鑰到驗證器 App。' : '用手機上的驗證器 App 掃描，或輸入文字金鑰。'}</div>
+      <div class="tfa-p">${app ? '按「加入驗證器」，或複製金鑰。' : '用驗證器 App 掃描。'}</div>
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
       <div class="tp-key">${tpFmtKey(tp.pending)}</div>
-      <div class="tfa-warn" style="margin-top:12px;">QR 碼與金鑰<b>只顯示這一次</b>，${m}:${s} 內有效，離開本頁就要重新取得。</div>`,
+      <div class="tfa-warn" style="margin-top:12px;"><b>只顯示這一次</b>，${m}:${s} 內有效。</div>`,
       footer: (app ? tpBtn('加入驗證器', 'tpOpenAuth(true)') : '')
             + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
   },
@@ -9445,7 +9443,7 @@ const TP_SCREENS = {
     return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
       ${tpHero('clock', 'amber')}
       <div class="tfa-h">密鑰已逾時</div>
-      <div class="tfa-p">10 分鐘內沒有完成，這組待啟用的密鑰已作廢，帳號設定沒有變更。請重新開始。</div>`,
+      <div class="tfa-p">逾時未完成，請重新開始。</div>`,
       footer: tpBtn('重新開始', tp.flow === 'enable' ? 'tpStartEnable()' : "tpGo('rc-choose')") + tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
   // 6_017 輸入驗證器 6 碼（啟用）
@@ -9453,10 +9451,9 @@ const TP_SCREENS = {
     const rc = tp.flow !== 'enable';
     return tpPage({ onLeft:"tpGo('qr')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
       <div class="tfa-h">輸入驗證器上的 6 碼</div>
-      <div class="tfa-p">打開驗證器 App，輸入 ASUS 目前顯示的 6 位數。${tp.origin === 'portal' ? '（右邊的手機就是驗證器）' : ''}</div>
+      <div class="tfa-p">輸入驗證器上目前的 6 位數。${tp.origin === 'portal' ? '（右邊的手機就是驗證器）' : ''}</div>
       ${tpCodeBox('tp-code', tp.totpErr)}
-      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
-      <div class="tfa-small">6 碼正確後，${rc ? '新密鑰才會啟用，舊密鑰同時作廢。' : '才會啟用雙因，新綁的 Email 也在這時寫入。'}</div>`,
+      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>`,
       footer: tpBtn(rc ? '確認並換發' : '確認並開啟', 'tpConfirmSubmit()') });
   },
   done() {
@@ -9466,17 +9463,16 @@ const TP_SCREENS = {
       <div class="tfa-h">${rc ? '已換發新的驗證器' : '雙因驗證已開啟'}</div>
       <ul class="tfa-list">
         ${!rc && tp.emailNew ? `<li><span class="tfa-num">✓</span><span>Email ${tpMaskedEmail()} 已綁定</span></li>` : ''}
-        <li><span class="tfa-num">✓</span><span>${rc ? '新密鑰已啟用，舊密鑰已作廢（不設等待期）' : '密鑰已啟用'}</span></li>
-        <li><span class="tfa-num">✓</span><span>${rc ? '換發' : '開啟'}通知信已寄到 ${tpMaskedEmail()}${rc ? '' : '（附非本人操作說明）'}</span></li>
-      </ul>
-      <div class="tfa-info"><b>建議開啟驗證器的雲端備份</b>：換手機時直接還原，就不用走「拿不到驗證碼」。</div>`,
+        <li><span class="tfa-num">✓</span><span>${rc ? '新密鑰已啟用，舊密鑰已作廢' : '密鑰已啟用'}</span></li>
+        <li><span class="tfa-num">✓</span><span>通知信已寄到 ${tpMaskedEmail()}</span></li>
+      </ul>`,
       footer: tpBtn('完成', "tpGo('sec-home')") + tpBtn('重設路由器管理員密碼', 'tpRsStart()', 'text') });
   },
   'off-done'() {
     return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
       ${tpHero('check', 'green')}
       <div class="tfa-h">雙因驗證已關閉</div>
-      <div class="tfa-p">密鑰已作廢。關閉後無法用 6 碼重設路由器管理員密碼，通知信已寄到 ${tpMaskedEmail()}。</div>`,
+      <div class="tfa-p">通知信已寄到 ${tpMaskedEmail()}。</div>`,
       footer: tpBtn('完成', "tpGo('sec-home')") });
   },
   // 6_020 管理（已開啟）
@@ -9484,9 +9480,8 @@ const TP_SCREENS = {
     const opt = (icon, t, d, c) => `<button class="tfa-option" onclick="${c}"><span>${tfaI[icon]}</span><span><div class="tfa-option-title">${t}</div><div class="tfa-option-desc">${d}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
     return tpPage({ onLeft:"tpGo('sec-home')", title:'管理驗證器', body:`
       <div class="tfa-h">雙因驗證已開啟</div>
-      <div class="tfa-p">還拿得到驗證器時：重新登入加上驗證器 6 碼，就能換發或關閉。</div>
-      ${opt('phone', '換發驗證器', '換新手機或換驗證器；舊密鑰作廢', "tpStartManage('reissue')")}
-      ${opt('warn', '關閉雙因驗證', '關閉後無法用 6 碼重設路由器管理員密碼', "tpStartManage('disable')")}
+      ${opt('phone', '換發驗證器', '換新手機或換驗證器', "tpStartManage('reissue')")}
+      ${opt('warn', '關閉雙因驗證', '關閉後無法用 6 碼重設密碼', "tpStartManage('disable')")}
       <div style="text-align:center;margin-top:6px;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`,
       footer: tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
@@ -9495,7 +9490,7 @@ const TP_SCREENS = {
     const dis = tp.action === 'disable';
     return tpPage({ onLeft:"tpGo('manage')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
       <div class="tfa-h">確認是你本人</div>
-      <div class="tfa-p">重新登入 ASUS 帳號，並輸入驗證器上目前的 6 碼。</div>
+      <div class="tfa-p">請輸入帳號密碼與驗證器 6 碼。</div>
       ${tpAccountConfirm('tp-mg-pass')}
       <div class="tfa-field-label">驗證器 6 碼</div>
       ${tpCodeBox('tp-code', tp.totpErr)}
@@ -9509,7 +9504,7 @@ const TP_SCREENS = {
     return tpPage({ onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
       ${tpHero('warn', 'amber')}
       <div class="tfa-h">尚未開啟雙因驗證</div>
-      <div class="tfa-p">重設路由器管理員密碼需要驗證器 6 碼。請先開啟雙因驗證，之後就能不用原密碼重設。</div>`,
+      <div class="tfa-p">請先開啟雙因驗證，才能用 6 碼重設。</div>`,
       footer: tpBtn('開啟雙因驗證', 'tpStartEnable()') + tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
   'rs-intro'() {
@@ -9518,26 +9513,24 @@ const TP_SCREENS = {
       <div class="tfa-h">重設路由器管理員密碼</div>
       <div class="tfa-p">不需要記得原本的管理員密碼。</div>
       <ul class="tfa-list">
-        <li><span class="tfa-num">1</span><span>重新登入 ASUS 帳號，選擇要重設的路由器</span></li>
-        <li><span class="tfa-num">2</span><span>輸入新密碼，以及驗證器上的 6 碼</span></li>
-        <li><span class="tfa-num">3</span><span>雲端確認 6 碼後，路由器才會寫入新密碼</span></li>
-      </ul>
-      <div class="tfa-info">${tp.origin === 'app' ? 'Router App 在區網內直連路由器，手機要和路由器在同一個區網。' : 'Portal 經雲端連線：登入帳號時的網路，要和路由器所在的網路是<b>同一個 WAN IP</b>。'}</div>`,
+        <li><span class="tfa-num">1</span><span>登入並選擇路由器</span></li>
+        <li><span class="tfa-num">2</span><span>輸入新密碼與驗證器 6 碼</span></li>
+        <li><span class="tfa-num">3</span><span>驗證通過後完成重設</span></li>
+      </ul>`,
       footer: tpBtn('開始', "tpGo('rs-reauth')") });
   },
-  'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '重設前要當下重新登入，雲端會記下這次登入的網路位置。', "tpGo('rs-intro')"); },
+  'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('rs-intro')"); },
   'rs-pick'() {
     const row = (r, i) => `<button class="tfa-option" style="${tp.router === i ? 'border-color:#2f6bdb;background:#f3f8ff;' : ''}" onclick="tp.router=${i};tpGo('rs-pick')"><span><img src="${TFA_IMG}" alt="" style="width:36px;height:36px;object-fit:contain;"></span><span><div class="tfa-option-title">${r.name}</div><div class="tfa-option-desc">MAC 後 6 碼 ${r.mac}</div></span><span class="tfa-option-chev">${tp.router === i ? '✓' : ''}</span></button>`;
     return tpPage({ onLeft:"tpGo('rs-reauth')", title:'重設管理員密碼', body:`
       <div class="tfa-h">選擇要重設的路由器</div>
-      <div class="tfa-p">用名稱和 MAC 後 6 碼確認是哪一台。</div>
       ${TP_ROUTERS.map(row).join('')}`,
       footer: tpBtn('連線到這台路由器', "tpGo('rs-connect')") });
   },
   'rs-connect'() {
     const rows = tp.origin === 'portal'
-      ? ['經雲端 tunnel 連到路由器', 'remote login（現行流程，不改）', '取得路由器管理工作階段']
-      : ['區網內直連路由器（HTTPS 驗證路由器身分）', 'remote login（現行流程，不改）', '取得路由器管理工作階段'];
+      ? ['連線到路由器', '確認路由器身分', '準備重設']
+      : ['連線到路由器', '確認路由器身分', '準備重設'];
     const st = tp.connStep || 0;
     return tpPage({ left:'close', onLeft:"tpGo('rs-pick')", title:'重設管理員密碼', body:`
       ${tpRouterChip()}
@@ -9559,13 +9552,12 @@ const TP_SCREENS = {
       footer: tpBtn('重設密碼', 'tpRsSubmit()') });
   },
   'rs-verify'() {
-    const rows = ['路由器確認請求來源（' + (tp.origin === 'portal' ? 'tunnel 專用入口' : '主區網') + '）', '雲端驗證 6 碼與帳號歸屬', '寫入新密碼、清除所有登入'];
+    const rows = ['確認請求', '驗證 6 碼', '寫入新密碼'];
     const st = tp.vStep || 0;
     return tpPage({ left:'close', onLeft:"tpToast('處理中，請稍候')", title:'重設管理員密碼', body:`
       ${tpRouterChip()}
       <div class="tfa-h">處理中…</div>
-      <ul class="tfa-steps">${rows.map((r, i) => `<li class="${i < st ? 'done' : i === st ? 'active' : ''}"><span class="tfa-step-ic">${i < st ? tfaI.checkSm : i === st ? '<div class="tfa-spinner sm"></div>' : '<div class="tfa-dot"></div>'}</span>${r}</li>`).join('')}</ul>
-      <div class="tfa-small">雲端拒絕或逾時，新密碼就不會寫入。</div>`,
+      <ul class="tfa-steps">${rows.map((r, i) => `<li class="${i < st ? 'done' : i === st ? 'active' : ''}"><span class="tfa-step-ic">${i < st ? tfaI.checkSm : i === st ? '<div class="tfa-spinner sm"></div>' : '<div class="tfa-dot"></div>'}</span>${r}</li>`).join('')}</ul>`,
       footer: '' });
   },
   'rs-done'() {
@@ -9575,26 +9567,25 @@ const TP_SCREENS = {
       ${tpRouterChip()}
       <ul class="tfa-list">
         <li><span class="tfa-num">✓</span><span>新密碼已寫入路由器</span></li>
-        <li><span class="tfa-num">✓</span><span>所有舊的登入（含 refresh token）已清除</span></li>
-        <li><span class="tfa-num">✓</span><span>核准通知已寄到 ${tpMaskedEmail()}，內容包含是哪一台路由器</span></li>
-      </ul>
-      <div class="tfa-info">路由器會短暫重啟服務並同步 AiMesh。這組 6 碼已用過，不能再次使用。</div>`,
+        <li><span class="tfa-num">✓</span><span>舊的登入已清除</span></li>
+        <li><span class="tfa-num">✓</span><span>通知信已寄到 ${tpMaskedEmail()}</span></li>
+      </ul>`,
       footer: tpBtn('完成', "tpGo('sec-home')") });
   },
   'rs-denied'() {
     const d = {
-      code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確', p:'請確認驗證器顯示的是 ASUS 這一組，並等它換下一組再輸入；用過的 6 碼不能再用。', btn:['重新輸入', "tpGo('rs-form')"] },
-      locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'錯誤次數過多，或這台路由器正在處理另一筆請求（忙線鎖）。請稍後再試。', btn:['返回', "tpGo('sec-home')"] },
-      ip_mismatch:{ icon:'wifi', tone:'amber', t:'網路位置不一致', p:'Portal 經雲端連線時，登入帳號的網路要和路由器所在的網路是同一個 WAN IP。請改在路由器所在的網路操作，或改用 Router App（區網直連）。', btn:['返回', "tpGo('sec-home')"] },
-      invalid:{ icon:'error', tone:'red', t:'驗證未通過', p:'帳號歸屬或登入票已失效，請重新登入後再試一次。', btn:['重新登入', "tpGo('rs-reauth')"] },
-      timeout:{ icon:'clock', tone:'amber', t:'雲端沒有回應', p:'雲端沒有及時回覆，為了安全，新密碼沒有寫入。', btn:['再試一次', "tpGo('rs-form')"] },
+      code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確', p:'請等驗證器更新後，再輸入新的 6 碼。', btn:['重新輸入', "tpGo('rs-form')"] },
+      locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'錯誤次數過多，請稍後再試。', btn:['返回', "tpGo('sec-home')"] },
+      ip_mismatch:{ icon:'wifi', tone:'amber', t:'網路位置不一致', p:'請在路由器所在的網路操作，或改用 Router App。', btn:['返回', "tpGo('sec-home')"] },
+      invalid:{ icon:'error', tone:'red', t:'驗證未通過', p:'登入已失效，請重新登入。', btn:['重新登入', "tpGo('rs-reauth')"] },
+      timeout:{ icon:'clock', tone:'amber', t:'雲端沒有回應', p:'請稍後再試。', btn:['再試一次', "tpGo('rs-form')"] },
     }[tp.deny] || {};
     return tpPage({ left:'close', onLeft:"tpGo('sec-home')", title:'重設失敗', body:`
       ${tpHero(d.icon, d.tone)}
       <div class="tfa-h">${d.t}</div>
       ${tpRouterChip()}
       <div class="tfa-p">${d.p}</div>
-      <div class="tfa-info">路由器的管理員密碼<b>沒有變更</b>。拒絕代碼：<b>${tp.deny}</b></div>`,
+      <div class="tfa-info">路由器的管理員密碼<b>沒有變更</b>。</div>`,
       footer: tpBtn(d.btn[0], d.btn[1]) + tpBtn('拿不到驗證碼？', "tpGo('rc-choose')", 'text') });
   },
 
@@ -9604,13 +9595,12 @@ const TP_SCREENS = {
     return tpPage({ onLeft: tp.screenFrom ? `tpGo('${tp.screenFrom}')` : "tpGo('sec-home')", body:`
       ${tpHero('key', 'amber')}
       <div class="tfa-h">拿不到驗證碼？</div>
-      <div class="tfa-p">手機遺失或重置，驗證器又沒有備份時，用帳號信箱的 6 碼重新開啟。沒有備用碼、<b>不必恢復原廠</b>、<b>不用等待</b>。</div>
-      <div class="tfa-info">驗證器有備份？在新手機還原後照常使用，不用走這裡。</div>
-      ${opt('phone', '重新開啟（換發新密鑰）', '驗證信箱後掃新的 QR 碼，舊密鑰作廢', "tpStartRecover('reissue')")}
+      <div class="tfa-p">用帳號信箱的驗證碼重新開啟，不用恢復原廠。</div>
+      ${opt('phone', '重新開啟（換發新密鑰）', '驗證信箱後掃新的 QR 碼', "tpStartRecover('reissue')")}
       ${opt('warn', '關閉雙因驗證', '驗證信箱後直接關閉', "tpStartRecover('disable')")}`,
       footer: tpBtn('返回', tp.screenFrom ? `tpGo('${tp.screenFrom}')` : "tpGo('sec-home')", 'text') });
   },
-  'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '要當下重新登入，才能用信箱驗證碼處理雙因驗證。', "tpGo('rc-choose')"); },
+  'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('rc-choose')"); },
 };
 // 首頁：沿用 5_TWO_FA 照截圖重刻的版面，換成英文、接上 drawer、曲線改成動態
 function tpHomeHtml() {
@@ -9991,7 +9981,7 @@ function tpTick() {
   else if (tp.authOpen) { const s = document.getElementById('tfa-sheet'); if (s) s.innerHTML = `<div class="tp-sheet-full">${tpAuthHtml(true)}</div>`; }
   if (tp.screen === 'qr') {   // 倒數文字
     const w = document.querySelector('#tfa-web-card .tfa-warn, #tfa-content .tfa-warn');
-    if (w) w.innerHTML = `QR 碼與金鑰<b>只顯示這一次</b>，${Math.floor(tp.qrLeft / 60)}:${String(tp.qrLeft % 60).padStart(2, '0')} 內有效，離開本頁就要重新取得。`;
+    if (w) w.innerHTML = `<b>只顯示這一次</b>，${Math.floor(tp.qrLeft / 60)}:${String(tp.qrLeft % 60).padStart(2, '0')} 內有效。`;
   }
   const cc = document.getElementById('tp-c-code'); if (cc) { const sec = tp.pending && tp.pendingAdded ? tp.pending : tp.secret; cc.textContent = sec ? tpCurrent(sec) + '（' + tpLeftSec() + ' 秒）' : '—'; }
 }
