@@ -9259,7 +9259,7 @@ const TP_ROUTERS = [
   { name:'GT-AXE16000_Main', mac:'3F:20:B8' },
   { name:'ZenWiFi BT8', mac:'9D:44:02' },
 ];
-const TP_COND_DEFAULT = { loggedIn:true, provider:'google', hasEmail:true, tfaOn:false, loginOk:true, result:'auto' };
+const TP_COND_DEFAULT = { alreadyOn:false, loggedIn:true, provider:'google', hasEmail:true, tfaOn:false, loginOk:true, result:'auto' };
 const TP_COND_OPTIONS = {
   loggedIn: { label:'登入狀態', opts:[[true,'已登入'],[false,'未登入（Not logged in）']] },
   provider: { label:'登入方式', opts:[['google','Google（有 Email）'],['apple','Apple（無 Email）'],['facebook','Facebook（無 Email）']] },
@@ -9885,6 +9885,7 @@ function tpAcctResetSent() { tpToast('已寄出重設連結'); }
 function tpAfter(screen) {
   if (['en-reauth', 'rs-reauth', 'rc-reauth'].includes(screen)) tpTypePw('tp-re-pass');
   if (screen === 'mg-verify') tpTypePw('tp-mg-pass');
+  if (screen === 'en-already' && !tpCond.tfaOn) { tpCond.tfaOn = true; tp.secret = tp.secret || tpMakeSecret(); tp.authAdded = true; }
   if (screen === 'em-code') tpAfterCode();
   if (screen === 'rs-connect') {
     tp.connStep = 0;
@@ -9950,7 +9951,7 @@ function tpRsStart() { tpGo(tpCond.tfaOn ? 'rs-intro' : 'rs-need-2fa'); }
 function tpReauthSubmit() {
   const scr = tp.screen;
   const next = () => {
-    if (scr === 'en-reauth') { if (tpCond.tfaOn) return tpGo('en-already'); return tpGo(tpCond.hasEmail ? 'em-send' : 'em-input'); }
+    if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); return tpGo(tpCond.hasEmail ? 'em-send' : 'em-input'); }
     if (scr === 'rs-reauth') return tpGo('rs-pick');
     if (scr === 'rc-reauth') return tpGo('em-send');
   };
@@ -10228,21 +10229,22 @@ function tpTick() {
 }
 
 // ── 測試控制 ────────────────────────────────────────────────────────────────
+const TP_PATH_APP = 'Router App 首頁 → 點頭像 → 帳號列 → Account Management → Two-step verification';
 const TP_PRESETS = [
-  ['A', '開啟雙因（已有 Email）', 'app', {}, () => tpGo('app-account')],
-  ['B', '未登入 → 登入（Apple／Facebook 沒有 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, () => tpGo('app-home')],
-  ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null],
-  ['B2', '已開啟，再按開啟→改走換發', 'app', { tfaOn:true }, () => tpStartEnable()],
-  ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpRsStart()],
-  ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, () => tpRsStart()],
-  ['C3', '重設密碼，但未開啟雙因', 'app', {}, () => tpRsStart()],
-  ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, () => tpRsStart()],
-  ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, () => tpRsStart()],
-  ['D3', 'WAN IP 不一致（Portal）', 'portal', { tfaOn:true, result:'ip_mismatch' }, () => tpRsStart()],
-  ['D4', '雲端逾時（不寫入）', 'app', { tfaOn:true, result:'timeout' }, () => tpRsStart()],
-  ['E', '拿不到驗證碼→重新開啟', 'app', { tfaOn:true }, () => tpGo('rc-choose')],
-  ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, () => tpStartRecover('disable')],
-  ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; tpStartEnable(); }],
+  ['A', '開啟雙因（已有 Email）', 'app', {}, null, TP_PATH_APP + ' → 開啟雙因驗證'],
+  ['B', '未登入 → 登入（Apple／Facebook 沒有 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, null, 'Router App 首頁（未登入）→ 左上 ☰ → Login → 選 Apple 或 Facebook → Account Binding → 首頁，之後同 B3'],
+  ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 先綁定 Email'],
+  ['B2', '開啟時發現已在別處開啟→改走換發', 'app', { alreadyOn:true }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 重新登入後發現已開啟'],
+  ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
+  ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 重設路由器管理員密碼'],
+  ['C3', '重設密碼，但未開啟雙因', 'app', {}, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
+  ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['D3', 'WAN IP 不一致（Portal）', 'portal', { tfaOn:true, result:'ip_mismatch' }, null, 'Portal：右上角 Account → 雙因驗證 → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['D4', '雲端逾時（不寫入）', 'app', { tfaOn:true, result:'timeout' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['E', '拿不到驗證碼→重新開啟', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？'],
+  ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？ → 關閉雙因驗證'],
+  ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; }, TP_PATH_APP + ' → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
 ];
 let tpActivePreset = 'A';
 function tpApplyPreset(i) {
@@ -10291,7 +10293,7 @@ function tpRenderControls() {
     </div>
     <div class="tfa-c-sec"><div class="tfa-c-label">快速情境（從頭開始）</div><div class="tfa-c-grid">
       ${TP_PRESETS.map((p, i) => `<button class="tfa-c-btn${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${p[1]}</button>`).join('')}
-    </div></div>
+    </div>${(TP_PRESETS.find(p => p[0] === tpActivePreset) || [])[5] ? `<div class="tfa-c-note" style="margin-top:6px;">路徑：${(TP_PRESETS.find(p => p[0] === tpActivePreset))[5]}</div>` : ''}</div>
     <div class="tfa-c-sec"><div class="tfa-c-label">條件（下一次檢查時生效）</div>
       ${Object.entries(TP_COND_OPTIONS).map(([k, o]) => `<div class="tfa-c-row"><span>${o.label}</span><select onchange="tpSetCond('${k}', this.value)">${o.opts.map(([v, l]) => `<option value="${v}"${String(v) === String(tpCond[k]) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
     </div>
