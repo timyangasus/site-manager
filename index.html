@@ -9497,7 +9497,7 @@ const TP_SCREENS = {
   },
   done() {
     const rc = tp.flow !== 'enable';
-    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
+    return tpPage({ left:'close', onLeft:'tpExit()', body:`
       ${tpHero('check', 'green')}
       <div class="tfa-h">${rc ? '已換發新的驗證器' : '雙因驗證已開啟'}</div>
       <ul class="tfa-list">
@@ -9505,14 +9505,14 @@ const TP_SCREENS = {
         <li><span class="tfa-num">✓</span><span>${rc ? '新密鑰已啟用，舊密鑰已作廢' : '密鑰已啟用'}</span></li>
         <li><span class="tfa-num">✓</span><span>通知信已寄到 ${tpMaskedEmail()}</span></li>
       </ul>`,
-      footer: tpBtn('完成', "tpGo('sec-home')") + tpBtn('重設路由器管理員密碼', 'tpRsStart()', 'text') });
+      footer: tpBtn('完成', 'tpExit()') + tpBtn('重設路由器管理員密碼', 'tpRsStart()', 'text') });
   },
   'off-done'() {
-    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
+    return tpPage({ left:'close', onLeft:'tpExit()', body:`
       ${tpHero('check', 'green')}
       <div class="tfa-h">雙因驗證已關閉</div>
       <div class="tfa-p">通知信已寄到 ${tpMaskedEmail()}。</div>`,
-      footer: tpBtn('完成', "tpGo('sec-home')") });
+      footer: tpBtn('完成', 'tpExit()') });
   },
   // 6_020 管理（已開啟）
   manage() {
