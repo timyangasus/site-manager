@@ -7393,6 +7393,19 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tp-sec-on .tp-sec-tile { background:#d9f0e1; }
 .tp-sec-pill { display:inline-flex; align-items:center; gap:5px; margin-top:5px; background:#e3f4e8; color:#1e6b34; font-size:12px; font-weight:700; padding:2px 10px 2px 8px; border-radius:999px; }
 .tp-sec-pill::before { content:''; width:6px; height:6px; border-radius:50%; background:#2e9d52; }
+#tp-ghost { position:fixed; z-index:9000; width:38px; height:38px; margin:-19px 0 0 -19px; border-radius:50%; background:rgba(47,107,219,.28); border:2px solid #2f6bdb; pointer-events:none; transition:left .45s ease, top .45s ease, transform .15s, background .15s; box-shadow:0 0 0 3px rgba(255,255,255,.9), 0 2px 10px rgba(47,107,219,.5); }
+#tp-ghost.tap { transform:scale(.6); background:rgba(47,107,219,.6); }
+#tp-bubble { position:fixed; z-index:9000; box-sizing:border-box; background:#fff1f0; border:1.5px solid #e0463c; color:#b3261e; border-radius:12px; padding:9px 12px; font-size:13px; line-height:1.5; box-shadow:0 6px 20px rgba(224,70,60,.25); pointer-events:none; }
+#tp-bubble b { display:block; margin-bottom:2px; }
+.tp-fork-hl { outline:2.5px solid #e0463c !important; outline-offset:3px; border-radius:10px; }
+.tp-c-fork { color:#ff9b8f; font-size:9.5px; }
+.tp-c-play { border:1px solid #1f6feb; background:#0c1d33; border-radius:7px; padding:8px 9px; margin:8px 0 2px; }
+.tp-c-play.done { border-color:#f85149; background:#2a1215; }
+.tp-c-play-h { color:#79c0ff; font-size:10.5px; font-weight:600; }
+.tp-c-play.done .tp-c-play-h { color:#ff7b72; }
+.tp-c-play-cap { color:#e6edf3; font-size:11px; margin:4px 0 6px; line-height:1.55; }
+.tp-c-bar { height:3px; background:#21262d; border-radius:2px; margin-bottom:7px; overflow:hidden; }
+.tp-c-bar i { display:block; height:100%; background:#1f6feb; }
 .tfa-banner.err { background:#fde8e7; color:#b3261e; }
 .tfa-banner.info { background:#e8f0fd; color:#1d4fa8; }
 .tfa-field-label { font-size:13px; color:#55585e; margin:12px 0 6px; }
@@ -9862,6 +9875,7 @@ function tpSig(screen) {
   return 'tp:' + s;
 }
 function tpGo(screen) {
+  tpPlayClearBubble();
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   if (tp.screen && tp.screen !== screen) tp.screenFrom = tp.screen;
   tp.screen = screen;
@@ -9946,6 +9960,7 @@ function tpStart(origin) {
   requestAnimationFrame(tfaLayout);
 }
 function tpTeardown() {
+  tpPlayStop(true);
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   [tpNotifTimer, tpToastTimer, tpQrTimer].forEach(t => t && clearTimeout(t)); tpNotifTimer = tpToastTimer = tpQrTimer = null;
   [tpResendTicker, tpAuthTicker].forEach(t => t && clearInterval(t)); tpResendTicker = tpAuthTicker = null;
@@ -10265,7 +10280,176 @@ function tpApplyPreset(i) {
   tpCond = Object.assign({}, TP_COND_DEFAULT, cond);
   tpStart(origin);
   if (after) after();
+  tpPlayStart(key);
 }
+// ── 異常情境：從首頁自動跑到分岔點停下來 ──────────────────────────────────────
+const TP_FORK_SHORT = {
+  C3:'分岔：沒開雙因就點重設', D1:'分岔：驗證器 6 碼打錯', D2:'分岔：6 碼錯太多次', D3:'分岔：Portal 網路位置不一致',
+  D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
+};
+const TP_FORK_LONG = {
+  C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
+  D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
+  D2:'同一個帳號 6 碼連續錯太多次（5 次）會被暫時鎖定。示範直接顯示鎖定畫面。',
+  D3:'從 Portal 重設時，雲端會比對網路位置；和路由器所在的網路不一致就會被擋。',
+  D4:'6 碼正確，但雲端沒有回應（逾時）。路由器的密碼不會被改動。',
+  E:'在「管理驗證器」點「拿不到驗證碼？」就進到這裡。選「重新開啟」：驗證信箱後換發新驗證器。',
+  E2:'同 E，在這裡改選「關閉雙因驗證」：驗證信箱後直接關閉。',
+  F:'信箱驗證碼輸入錯誤，會顯示錯誤並可再試；錯太多次要重新寄送。',
+};
+let tpPlay = null, tpPlayTok = 0;
+const tpSleepP = ms => new Promise(r => setTimeout(r, ms));
+async function tpPlayWait(ms, tok) {
+  let left = ms;
+  while (left > 0) { if (tok !== tpPlayTok) return false; await tpSleepP(80); if (!tpPlay || !tpPlay.paused) left -= 80; }
+  return tok === tpPlayTok;
+}
+function tpPlayVisible(e) { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+function tpPlayFind(spec) {
+  if (typeof spec === 'function') return spec();
+  const roots = ['tfa-sheet', tp.origin === 'portal' ? 'tfa-web-card' : 'tfa-content'].map(id => document.getElementById(id)).filter(Boolean);
+  if (spec.startsWith('t:')) {
+    const t = spec.slice(2);
+    for (const r of roots) {
+      const els = [...r.querySelectorAll('button, a, [onclick]')].filter(tpPlayVisible);
+      const hit = els.find(e => e.textContent.trim() === t) || els.find(e => e.textContent.includes(t));
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const css = spec.startsWith('c:') ? spec.slice(2) : spec;
+  for (const r of roots.concat([document])) { const hit = [...r.querySelectorAll(css)].find(tpPlayVisible); if (hit) return hit; }
+  return null;
+}
+function tpGhost(el) {
+  let g = document.getElementById('tp-ghost');
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 40);
+  if (!g) { g = document.createElement('div'); g.id = 'tp-ghost'; g.style.transition = 'none'; g.style.left = x + 'px'; g.style.top = y + 'px'; document.body.appendChild(g); g.offsetWidth; g.style.transition = ''; }
+  g.style.left = x + 'px'; g.style.top = y + 'px';
+}
+function tpGhostTap() { const g = document.getElementById('tp-ghost'); if (!g) return; g.classList.add('tap'); setTimeout(() => g.classList.remove('tap'), 220); }
+function tpGhostHide() { const g = document.getElementById('tp-ghost'); if (g) g.remove(); }
+function tpPlayClearBubble() {
+  const b = document.getElementById('tp-bubble'); if (b) b.remove();
+  document.querySelectorAll('.tp-fork-hl').forEach(e => e.classList.remove('tp-fork-hl'));
+}
+function tpPlayBubble(text, target) {
+  tpPlayClearBubble();
+  const cont = document.getElementById(tp.origin === 'portal' ? 'tfa-web-card' : 'tfa-screen'); if (!cont) return;
+  const c = cont.getBoundingClientRect();
+  const b = document.createElement('div'); b.id = 'tp-bubble';
+  b.innerHTML = '<b>⚑ 分岔點</b>' + text;
+  b.style.width = (c.width - 28) + 'px'; b.style.left = (c.left + 14) + 'px'; b.style.visibility = 'hidden';
+  document.body.appendChild(b);
+  const el = target ? tpPlayFind(target) : null;
+  if (el) el.classList.add('tp-fork-hl');
+  const h = b.offsetHeight;
+  const ft = cont.querySelector('.tfa-footer');
+  const base = ft && tpPlayVisible(ft) ? ft.getBoundingClientRect().top : c.bottom - 90;
+  b.style.top = (tp.origin === 'portal' && c.bottom + h + 20 < innerHeight ? c.bottom + 14 : Math.max(c.top + 80, base - h - 14)) + 'px'; b.style.visibility = '';
+}
+function tpPlayStop(clear) {
+  tpPlayTok++; tpGhostHide(); tpPlayClearBubble();
+  if (clear) tpPlay = null; else if (tpPlay && tpPlay.state === 'run') tpPlay.state = 'stopped';
+}
+function tpPlayPause() { if (tpPlay && tpPlay.state === 'run') { tpPlay.paused = !tpPlay.paused; tpRenderControls(); } }
+const tpOn = n => () => tp.screen === n;
+const tpProvName = () => TP_PROV[tpCond.provider].name;
+function tpPlaySteps(key) {
+  const app = tp.origin === 'app';
+  const pre = app ? [
+    ...(tpCond.tfaOn ? [] : [{ cap:'先關掉第一次進來的提示（稍後再說）', tap:'t:稍後再說', optional:true, pre:1400 }]),
+    { cap:'點左上角的頭像', tap:'#tp-ah-avatar', until:tpOn('app-drawer') },
+    { cap:'點帳號列', tap:`c:[onclick*="tpGo('app-account')"]`, until:tpOn('app-account') },
+    { cap:'點 Two-step verification', tap:`c:[onclick*="tpGo('sec-home')"]`, until:tpOn('sec-home') },
+  ] : [
+    { cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') },
+    { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn('sec-home') },
+  ];
+  const reauth = (next, scr) => app ? [
+    { cap:'重新登入：以 ' + tpProvName() + ' 繼續', tap:'c:.tfa-btn-primary', until:tpOn('login-provider') },
+    { cap:'選擇帳號', tap:'c:[onclick*="tpProviderGo()"]', until:tpOn(next) },
+  ] : [
+    { cap:'重新登入：密碼會自動輸入，再點「確認」', tap:'t:確認', pre:2600, until:tpOn(next) },
+  ];
+  const reset = code => [
+    { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-intro') },
+    { cap:'點「開始」', tap:'t:開始', until:tpOn('rs-reauth') },
+    ...reauth('rs-pick'),
+    { cap:'點「連線到這台路由器」', tap:'t:連線到這台路由器', until:tpOn('rs-connect') },
+    { cap:'等它自動連線（約 2 秒）', pre:200, until:tpOn('rs-form') },
+    { cap:'輸入驗證器上的 6 碼' + (code === 'wrong' ? '（故意打錯）' : ''), code, pre:900, until:() => true },
+    { cap:'點「重設密碼」', tap:'t:重設密碼', until:tpOn('rs-denied'), post:300 },
+  ];
+  const plays = {
+    C3: [...pre, { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-need-2fa') }],
+    D1: [...pre, ...reset('wrong')],
+    D2: [...pre, ...reset('wrong')],
+    D3: [...pre, ...reset('right')],
+    D4: [...pre, ...reset('right')],
+    E:  [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
+    F:  [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-send'),
+         { cap:'點「寄送驗證碼」', tap:'t:寄送驗證碼', until:tpOn('em-code') },
+         { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
+         { cap:'點「驗證」', tap:'t:驗證', until:() => tp.codeErr, post:300 }],
+  };
+  plays.E2 = plays.E;
+  return plays[key];
+}
+const TP_FORK_TARGET = {
+  C3:'.tfa-h', D1:'.tfa-h', D2:'.tfa-h', D3:'.tfa-h', D4:'.tfa-h',
+  E:() => document.querySelectorAll('#tfa-content .tfa-option')[0], E2:() => document.querySelectorAll('#tfa-content .tfa-option')[1],
+  F:'#tp-code-err',
+};
+function tpPlayStart(key) {
+  if (!TP_FORK_LONG[key]) { tpPlay = null; return; }
+  const tok = ++tpPlayTok;
+  tpPlayRun(key, tok);
+}
+async function tpPlayRun(key, tok) {
+  const steps = tpPlaySteps(key);
+  tpPlay = { key, steps, i:0, paused:false, state:'run' };
+  for (let i = 0; i < steps.length; i++) {
+    const st = steps[i];
+    tpPlay.i = i; tpRenderControls();
+    if (!await tpPlayWait(st.pre != null ? st.pre : 700, tok)) return;
+    if (st.tap) {
+      let el = null;
+      for (let k = 0; k < 12 && !el; k++) { el = tpPlayFind(st.tap); if (!el && !await tpPlayWait(250, tok)) return; }
+      if (!el) { if (st.optional) continue; tpPlay.state = 'stopped'; tpRenderControls(); return; }
+      tpGhost(el);
+      if (!await tpPlayWait(650, tok)) return;
+      tpGhostTap(); el.click();
+    }
+    if (st.code) {
+      const code = st.code === 'wrong' ? '000000' : tpCurrent(tp.secret);
+      for (let k = 1; k <= 6; k++) { if (!await tpPlayWait(250, tok)) return; tpFillCode(code.slice(0, k)); }
+    }
+    if (st.until) {
+      let ok = false;
+      for (let k = 0; k < 40 && !ok; k++) { ok = !!st.until(); if (!ok && !await tpPlayWait(250, tok)) return; }
+      if (!ok) { tpPlay.state = 'stopped'; tpRenderControls(); return; }
+    }
+    if (!await tpPlayWait(st.post != null ? st.post : 500, tok)) return;
+  }
+  tpPlay.state = 'done';
+  tpRenderControls();
+  setTimeout(tpGhostHide, 500);
+  tpPlayBubble(TP_FORK_LONG[key], TP_FORK_TARGET[key]);
+}
+function tpPlayCard() {
+  const P = tpPlay; if (!P) return '';
+  const n = P.steps.length, idx = TP_PRESETS.findIndex(p => p[0] === P.key);
+  const btn = (t, f) => `<button class="tfa-c-btn" onclick="${f}">${t}</button>`;
+  if (P.state === 'run') return `<div class="tp-c-play"><div class="tp-c-play-h">▶ 自動示範 ${P.key}　步驟 ${P.i + 1}／${n}</div><div class="tp-c-play-cap">${P.steps[P.i].cap}</div><div class="tp-c-bar"><i style="width:${Math.round((P.i + 1) / n * 100)}%"></i></div><div class="tfa-c-grid">${btn(P.paused ? '▶ 繼續' : '⏸ 暫停', 'tpPlayPause()')}${btn('✋ 我自己來', 'tpPlayStop(false);tpRenderControls()')}</div></div>`;
+  if (P.state === 'done') return `<div class="tp-c-play done"><div class="tp-c-play-h">⚑ 已停在分岔點（${P.key}）</div><div class="tp-c-play-cap">${TP_FORK_LONG[P.key]}</div><div class="tfa-c-grid">${btn('↻ 重播', `tpApplyPreset(${idx})`)}${btn('收起', 'tpPlay=null;tpPlayClearBubble();tpRenderControls()')}</div></div>`;
+  return `<div class="tp-c-play"><div class="tp-c-play-h">■ 自動示範已停止（${P.key}）</div><div class="tp-c-play-cap">你已接手；要看分岔點請重播。</div><div class="tfa-c-grid">${btn('↻ 重播', `tpApplyPreset(${idx})`)}${btn('收起', 'tpPlay=null;tpRenderControls()')}</div></div>`;
+}
+document.addEventListener('pointerdown', e => {
+  if (!tpPlay || tpPlay.state !== 'run' || !e.isTrusted) return;
+  if (e.target.closest && e.target.closest('#tfa-ctrl')) return;
+  tpPlayStop(false); tpRenderControls();
+}, true);
 function tpSetCond(k, raw) {
   const o = TP_COND_OPTIONS[k].opts.find(x => String(x[0]) === raw); if (!o) return;
   tpCond[k] = o[0]; tpActivePreset = '';
@@ -10299,14 +10483,20 @@ function tpRenderControls() {
   el.innerHTML = `
     <div class="tfa-c-head">TOTP://測試控制</div>
     <div class="tfa-c-sub">這一欄只用來切換情境，不是產品畫面</div>
+    ${tpPlayCard()}
     <div class="tfa-c-label">起點</div>
     <div class="tfa-c-grid">
       <button class="tfa-c-btn${tp.origin === 'app' ? ' on' : ''}" onclick="tpActivePreset='';tpStart('app')">Router App</button>
       <button class="tfa-c-btn${tp.origin === 'portal' ? ' on' : ''}" onclick="tpActivePreset='';tpStart('portal')">Portal</button>
     </div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">快速情境（從頭開始）</div><div class="tfa-c-grid">
-      ${TP_PRESETS.map((p, i) => `<button class="tfa-c-btn${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${p[1]}</button>`).join('')}
-    </div>${(TP_PRESETS.find(p => p[0] === tpActivePreset) || [])[5] ? `<div class="tfa-c-note" style="margin-top:6px;">路徑：${(TP_PRESETS.find(p => p[0] === tpActivePreset))[5]}</div>` : ''}</div>
+    ${(() => {
+      const pb = (p, i) => `<button class="tfa-c-btn${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${p[1]}${TP_FORK_SHORT[p[0]] ? `<br><span class="tp-c-fork">${TP_FORK_SHORT[p[0]]}</span>` : ''}</button>`;
+      const list = TP_PRESETS.map((p, i) => [p, i]);
+      const cur = TP_PRESETS.find(p => p[0] === tpActivePreset);
+      const note = k => cur && cur[5] && (!!TP_FORK_SHORT[cur[0]]) === k ? `<div class="tfa-c-note" style="margin-top:6px;">路徑：${cur[5]}</div>` : '';
+      return `<div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-grid">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div>${note(false)}</div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到分岔點停下）</div><div class="tfa-c-grid">${list.filter(([p]) => TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div>${note(true)}</div>`;
+    })()}
     <div class="tfa-c-sec"><div class="tfa-c-label">條件（下一次檢查時生效）</div>
       ${Object.entries(TP_COND_OPTIONS).map(([k, o]) => `<div class="tfa-c-row"><span>${o.label}</span><select onchange="tpSetCond('${k}', this.value)">${o.opts.map(([v, l]) => `<option value="${v}"${String(v) === String(tpCond[k]) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
     </div>
