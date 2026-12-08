@@ -9693,7 +9693,7 @@ const TP_SCREENS = {
       footer: '' });
   },
   'rs-done'() {
-    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
+    return tpPage({ left:'close', onLeft:"tpExit()", title:'重設管理員密碼', body:`
       ${tpHero('check', 'green')}
       <div class="tfa-h">管理員密碼已重設</div>
       ${tpRouterChip()}
@@ -9702,7 +9702,7 @@ const TP_SCREENS = {
         <li><span class="tfa-num">✓</span><span>舊的登入已清除</span></li>
         <li><span class="tfa-num">✓</span><span>通知信已寄到 ${tpMaskedEmail()}</span></li>
       </ul>`,
-      footer: tpBtn('完成', "tpGo('sec-home')") });
+      footer: tpBtn('完成', "tpExit()") });
   },
   'rs-denied'() {
     const d = {
@@ -9741,7 +9741,7 @@ function tpHomeHtml() {
   const map = [['<div class="tfa-ah-title">首頁</div>','<div class="tfa-ah-title">Home</div>'],['網路名稱','Network Name'],['>即時流量<','>Real-Time Traffic<'],
     ['<small>下載</small>','<small>Download</small>'],['<small>上傳</small>','<small>Upload</small>'],['3.00 Kbps','281 Kbps'],['2.95 Kbps','16.3 Kbps'],
     ['</svg>首頁</div>','</svg>Home</div>'],['</svg>裝置</div>','</svg>Devices</div>'],['</svg>家庭</div>','</svg>Family</div>'],['</svg>設定</div>','</svg>Settings</div>'],
-    ['<div class="tfa-ah-avatar">','<div class="tfa-ah-avatar" id="tp-ah-avatar" style="cursor:pointer;position:relative;" onclick="tpGo(\'app-drawer\')">' + (!tpCond.tfaOn && tp.sheetLater ? '<i class="tp-dot tp-dot-lg"></i>' : '')]];
+    ['<div class="tfa-ah-avatar">','<div class="tfa-ah-avatar" id="tp-ah-avatar" style="cursor:pointer;position:relative;" onclick="tpGo(\'app-drawer\')">' + (!tpCond.tfaOn && tp.sheetLater ? '<i class="tp-dot tp-dot-lg"></i>' : '') + (tpCond.tfaOn ? '<i style="position:absolute;right:-4px;bottom:-4px;display:flex;background:#fff;border-radius:50%;padding:1.5px;">' + tpCheckIc(16) + '</i>' : '')]];
   map.forEach(([a, b]) => { h = h.split(a).join(b); });
   h = h.replace(/(<div class="tfa-ah-avatar"[^>]*>(?:<i [^>]*><\/i>)?)<svg[\s\S]*?<\/svg>/, (m, a) => a + tpAvIcon(24));
   h = h.replace(/<svg class="tfa-ah-chart"[\s\S]*?<\/svg>/, `<svg class="tfa-ah-chart" viewBox="0 0 360 302" preserveAspectRatio="none">
