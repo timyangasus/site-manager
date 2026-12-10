@@ -7815,12 +7815,13 @@ const TP_ROUTERS = [
   { name:'GT-AXE16000_Main', mac:'3F:20:B8' },
   { name:'ZenWiFi BT8', mac:'9D:44:02' },
 ];
-const TP_COND_DEFAULT = { alreadyOn:false, loggedIn:true, provider:'google', hasEmail:true, tfaOn:false, loginOk:true, result:'auto' };
+const TP_COND_DEFAULT = { alreadyOn:false, loggedIn:true, provider:'google', hasEmail:true, tfaOn:false, loginOk:true, result:'auto', hasAuthApp:true };
 const TP_COND_OPTIONS = {
   loggedIn: { label:'登入狀態', opts:[[true,'已登入'],[false,'未登入（Not logged in）']] },
   provider: { label:'登入方式', opts:[['google','Google（有 Email）'],['apple','Apple（無 Email）'],['facebook','Facebook（無 Email）']] },
   hasEmail: { label:'帳號 Email', opts:[[true,'已有（VIP／Google／Apple 等）'],[false,'沒有（需先綁定）']] },
   tfaOn:    { label:'雙因驗證', opts:[[false,'未開啟'],[true,'已開啟']] },
+  hasAuthApp: { label:'手機驗證器', opts:[[true,'已安裝'],[false,'沒有（會顯示下載建議）']] },
   loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'登入失敗（密碼錯誤）']] },
   result:   { label:'雲端回應', opts:[['auto','依輸入的 6 碼判斷'],['code_invalid','code_invalid'],['locked','locked'],['ip_mismatch','ip_mismatch（Portal）'],['invalid','invalid'],['timeout','雲端逾時']] },
 };
@@ -8062,20 +8063,10 @@ const TP_SCREENS = {
       <div class="tfa-err" id="tp-email-err"></div>`,
       footer: tpBtn('寄送驗證碼', 'tpEmailSubmit()') });
   },
-  // 6_014 寄送驗證碼到信箱
-  'em-send'() {
-    const rc = tp.flow !== 'enable';
-    return tpPage({ onLeft: rc ? "tpGo('rc-reauth')" : "tpGo('en-reauth')", body:`
-      ${tpHero('mail', 'blue')}
-      <div class="tfa-h">驗證帳號 Email</div>
-      <div class="tfa-p">我們會寄 6 位數驗證碼到這個信箱。</div>
-      <div class="tfa-card" style="text-align:center;font-size:18px;font-weight:600;">${tpMaskedEmail()}</div>`,
-      footer: tpBtn('寄送驗證碼', `tpSendCode('${rc ? 'recover' : 'enable'}')`) });
-  },
   // 6_015 輸入信箱 6 碼
   'em-code'() {
     const rc = tp.flow !== 'enable', cd = tp.resendLeft > 0;
-    const back = tp.codePurpose === 'bind' ? "tpGo('em-input')" : "tpGo('em-send')";
+    const back = tp.codePurpose === 'bind' ? "tpGo('em-input')" : tp.flow === 'enable' ? "tpGo('sec-home')" : "tpGo('rc-choose')";
     return tpPage({ onLeft: back, body:`
       <div class="tfa-h">輸入 6 位數驗證碼</div>
       <div class="tfa-p">驗證碼已寄到 <b>${tpEsc(tp.codePurpose === 'bind' ? tpMaskedNew() : tpMaskedEmail())}</b>。</div>
@@ -8091,18 +8082,21 @@ const TP_SCREENS = {
     const m = Math.floor(tp.qrLeft / 60), s = String(tp.qrLeft % 60).padStart(2, '0');
     return tpPage({ onLeft: "tpToast('離開就要重新取得新的 QR 碼')", title: rc ? '換發驗證器' : '開啟雙因驗證', body:`
       ${app ? `${tpHero('phone', 'blue')}
-      <div class="tfa-h">開啟驗證</div>
+      <div class="tfa-h">加入驗證器</div>
       <div class="tfa-p">把這組金鑰加入驗證器 App，之後用它產生 6 碼。</div>
+      <div class="tfa-banner info">金鑰與 QR 碼<b>只顯示這一次</b>，請在 10 分鐘內完成。</div>
       <div class="tfa-field-label" style="margin-top:18px;">金鑰</div>
       <div class="tp-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="flex:1;line-height:1.7;">${tpFmtKey(tp.pending).replace(/^((?:\S+ ){3}\S+) /, '$1<br>')}</span><button class="tfa-forgot" style="margin:0;padding:4px 6px;font-size:13px;" onclick="tpCopyKey()">複製</button></div>
       ${tp.qrShow ? `<div class="tp-qr">${tfaQrSvg(tp.pending)}</div>` : ''}
       <div style="text-align:center;margin-top:8px;"><button class="tfa-forgot" onclick="tpToggleQr()">${tp.qrShow ? '收起 QR 碼' : '改用另一台裝置掃描'}</button></div>`
       : `<div class="tfa-h">用驗證器掃描 QR 碼</div>
       <div class="tfa-p">請用手機上的驗證器 App 掃描。</div>
+      <div class="tfa-banner info">QR 碼<b>只顯示這一次</b>，請在 10 分鐘內完成。</div>
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
-      <div class="tp-key">${tpFmtKey(tp.pending)}</div>`}
-`,
-      footer: (app ? tpBtn('開啟驗證', 'tpAutoAdd()') : '')
+      <div class="tp-key">${tpFmtKey(tp.pending)}</div>
+      <div class="tfa-small" style="margin-top:10px;">還沒有驗證器？先在手機下載 Google Authenticator 或 Microsoft Authenticator，再掃描。</div>`}
+${app ? `<div style="text-align:center;margin-top:6px;"><button class="tfa-forgot" onclick="tpNoAuthSheet()">還沒有驗證器？</button></div>` : ''}`,
+      footer: (app ? tpBtn('加入驗證器', 'tpAutoAdd()') : '')
             + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
   },
   'qr-expired'() {
@@ -8241,7 +8235,7 @@ const TP_SCREENS = {
   'rs-denied'() {
     const d = {
       code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確', p:'請等驗證器更新後，再輸入新的 6 碼。', btn:['重新輸入', "tpGo('rs-form')"] },
-      locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'錯誤次數過多，請稍後再試。', btn:['返回', "tpGo('sec-home')"] },
+      locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'連續輸入錯誤 5 次，已鎖定 15 分鐘。請 15 分鐘後再試。', btn:['返回', "tpGo('sec-home')"] },
       ip_mismatch:{ icon:'wifi', tone:'amber', t:'網路位置不一致', p:'請在路由器所在的網路操作，或改用 Router App。', btn:['返回', "tpGo('sec-home')"] },
       invalid:{ icon:'error', tone:'red', t:'驗證未通過', p:'登入已失效，請重新登入。', btn:['重新登入', "tpGo('rs-reauth')"] },
       timeout:{ icon:'clock', tone:'amber', t:'雲端沒有回應', p:'請稍後再試。', btn:['再試一次', "tpGo('rs-form')"] },
@@ -8252,7 +8246,7 @@ const TP_SCREENS = {
       ${tpRouterChip()}
       <div class="tfa-p">${d.p}</div>
       <div class="tfa-info">路由器的管理員密碼<b>沒有變更</b>。</div>`,
-      footer: tpBtn(d.btn[0], d.btn[1]) + tpBtn('拿不到驗證碼？', "tpGo('rc-choose')", 'text') });
+      footer: tpBtn(d.btn[0], d.btn[1]) + (['code_invalid', 'locked'].includes(tp.deny) ? tpBtn('拿不到驗證碼？', "tpGo('rc-choose')", 'text') : '') });
   },
 
   // ── 拿不到驗證碼：信箱 6 碼重新開啟 ──
@@ -8338,6 +8332,25 @@ function tpShowSheet() {
   sh.classList.add('show');
   requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
 }
+// 手機沒有驗證器：推薦下載（示範：按下載視為已安裝，回來再按「加入驗證器」）
+function tpNoAuthSheet(notFound) {
+  const sh = document.getElementById('tfa-sheet'); if (!sh) return;
+  const store = (n, sub) => `<button class="tfa-option" style="margin:0 0 8px;" onclick="tpInstallAuth('${n}')"><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">${sub}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
+  sh.innerHTML = `<div class="tfa-dim" onclick="tpSheetClose()"></div><div class="tp-sheet" id="tp-sheet">
+    <div class="tp-sheet-grab"></div>
+    <div class="tfa-h" style="text-align:center;margin-top:6px;">${notFound ? '找不到驗證器' : '還沒有驗證器？'}</div>
+    <div class="tfa-p" style="text-align:center;">先下載一個驗證器 App，回來再按「加入驗證器」。這組金鑰 10 分鐘內有效。</div>
+    ${store('Google Authenticator', 'App Store／Google Play')}
+    ${store('Microsoft Authenticator', 'App Store／Google Play')}
+    <div class="tfa-small" style="text-align:center;margin:4px 0 6px;">也可以用「複製金鑰」手動貼到你慣用的驗證器。</div>
+    ${tpBtn('關閉', 'tpSheetClose()', 'text')}</div>`;
+  sh.classList.add('show');
+  requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
+}
+function tpInstallAuth(name) {
+  tpCond.hasAuthApp = true; tpSheetClose(); tpRenderControls();
+  tpToast('（示範）已前往商店安裝 ' + name + '，請回來按「加入驗證器」');
+}
 function tpSheetClose(later) {
   const e = document.getElementById('tp-sheet'); if (e) e.classList.remove('in');
   if (later && !tpCond.tfaOn) {   // 按了「稍後」：頭像加紅點，提醒入口還在這裡
@@ -8405,7 +8418,7 @@ function tpSig(screen) {
   else if (screen === 'app-drawer' && !tpCond.loggedIn) s = 'drawer-guest';
   else if (screen === 'done') s = rc ? 'done-recover' : 'done-enable';
   else if (screen === 'mg-verify') s = 'mg-verify-' + tp.action;
-  else if (['em-send', 'em-code', 'qr', 'totp-confirm'].includes(screen) && rc) s = 'rc-' + screen;
+  else if (['em-code', 'qr', 'totp-confirm'].includes(screen) && rc) s = 'rc-' + screen;
   return 'tp:' + s;
 }
 function tpGo(screen) {
@@ -8512,9 +8525,9 @@ function tpRsStart() { tpGo(tpCond.tfaOn ? 'rs-intro' : 'rs-need-2fa'); }
 function tpReauthSubmit() {
   const scr = tp.screen;
   const next = () => {
-    if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); return tpGo(tpCond.hasEmail ? 'em-send' : 'em-input'); }
+    if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); if (tpCond.hasEmail) return tpSendCode('enable'); return tpGo('em-input'); }
     if (scr === 'rs-reauth') return tpGo('rs-pick');
-    if (scr === 'rc-reauth') return tpGo('em-send');
+    if (scr === 'rc-reauth') return tpSendCode('recover');
   };
   if (tpSocial()) return tpSocialReauth(scr, next);
   if (!tpPwCheck('tp-re-pass')) return;
@@ -8712,6 +8725,7 @@ function tpRenderPhone() {
 // 示範：加入驗證器後自動走完「看到 6 碼 → 回 Router App → 輸入 6 碼 → 確認」，看起來像使用者自己操作
 let tpAutoId = 0;
 function tpAutoAdd() {
+  if (!tpCond.hasAuthApp) return tpNoAuthSheet(true);   // 手機找不到可處理 otpauth:// 的 App
   const run = ++tpAutoId;
   tp.autoTap = false;
   tpOpenAuth(true);
@@ -8824,9 +8838,9 @@ const TP_FORK_SHORT = {
 const TP_FORK_LONG = {
   C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
-  D2:'同一個帳號 6 碼連續錯太多次（5 次）會被暫時鎖定。示範直接顯示鎖定畫面。',
+  D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
   D3:'從 Portal 重設時，雲端會比對網路位置；和路由器所在的網路不一致就會被擋。',
-  D4:'6 碼正確，但雲端沒有回應（逾時）。路由器的密碼不會被改動。',
+  D4:'雲端沒有回應（逾時），所以沒人能確認 6 碼對不對。路由器的密碼不會被改動，可以再試一次。',
   E:'在「管理驗證器」點「拿不到驗證碼？」就進到這裡。選「重新開啟」：驗證信箱後換發新驗證器。',
   E2:'同 E，在這裡改選「關閉雙因驗證」：驗證信箱後直接關閉。',
   F:'信箱驗證碼輸入錯誤，會顯示錯誤並可再試；錯太多次要重新寄送。',
@@ -8922,8 +8936,7 @@ function tpPlaySteps(key) {
     D3: [...pre, ...reset('right')],
     D4: [...pre, ...reset('right')],
     E:  [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
-    F:  [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-send'),
-         { cap:'點「寄送驗證碼」', tap:'t:寄送驗證碼', until:tpOn('em-code') },
+    F:  [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-code'),
          { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
          { cap:'點「驗證」', tap:'t:驗證', until:() => tp.codeErr, post:300 }],
   };
@@ -9083,8 +9096,7 @@ const TP_PAGES = [
   ['6_011', 'en-reauth', '開啟雙因：當下重新登入 ASUS 帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
   ['6_012', 'en-already', '已開啟雙因：不能重複開啟，改走換發', () => tpJump({ tfaOn:true }, 'app', () => tpGo('en-already'))],
   ['6_013', 'em-input', '帳號沒有 Email：先輸入並綁定（如 WeChat 登入）', () => tpJump({ hasEmail:false }, 'app', () => tpGo('em-input'))],
-  ['6_014', 'em-send', '寄送 6 位數驗證碼到帳號 Email（遮罩顯示）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('em-send'); })],
-  ['6_015', 'em-code', '輸入信箱 6 碼（10 分鐘、單次、錯 5 次作廢）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpSendCode('enable'); })],
+  ['6_015', 'em-code', '信箱 6 碼：重新登入後自動寄出，輸入 6 碼（10 分鐘、單次、錯 5 次作廢）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpSendCode('enable'); })],
   ['6_016', 'qr', '開啟驗證：Router App 按鈕直接開啟驗證器／複製金鑰，Portal 顯示 QR 碼', tpToQr(false)],
   ['6_017', 'totp-confirm', '輸入驗證器上的 6 碼，啟用雙因', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
   ['6_018', 'done-enable', '雙因驗證已開啟，開啟通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'enable'; tpGo('done'); })],
@@ -9110,7 +9122,6 @@ const TP_PAGES = [
   ['6_058', 'reauth-provider', '社群重新登入：Router App 重新登入 Apple（取代輸入密碼）', () => tpJump({ provider:'apple', hasEmail:false }, 'app', () => { tp.flow = 'enable'; tp.screen = 'en-reauth'; tpSocialReauth('en-reauth', () => tpGo('em-input')); })],
   ['6_050', 'rc-choose', '拿不到驗證碼：重新開啟或關閉（不用恢復原廠、不用等待）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rc-choose'))],
   ['6_051', 'rc-reauth', '拿不到驗證碼：當下重新登入', () => tpJump({ tfaOn:true }, 'app', () => tpStartRecover('reissue'))],
-  ['6_052', 'rc-em-send', '拿不到驗證碼：寄送信箱驗證碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpGo('em-send'); })],
   ['6_053', 'rc-em-code', '拿不到驗證碼：輸入信箱 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpSendCode('recover'); })],
   ['6_054', 'rc-qr', '拿不到驗證碼：加入新的驗證器', tpToQr(true)],
   ['6_055', 'rc-totp-confirm', '拿不到驗證碼：輸入新驗證器 6 碼，新密鑰啟用、舊密鑰作廢', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
