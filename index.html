@@ -7763,6 +7763,8 @@ body.tp-portal .tp-account-link, body.tp-portal .tp-account-link2 { display:bloc
 body.tp-portal { padding-right:var(--tfa-dock-w,0px); box-sizing:border-box; }
 body.tp-portal .account-panel { right:calc(var(--tfa-dock-w,0px) + 12px); }
 #tfa-stage.mode-sm:not(.phone-on) #tfa-phone-wrap { display:none; }
+/* Portal：DEMO 判斷彈窗放在 Portal 區域的右下角（不壓在說明欄上，也不被對話框蓋住） */
+body.tp-portal #tp-auth-decision { right:calc(var(--tfa-dock-w,0px) + 20px); bottom:20px; z-index:7100; }
 #tfa-stage.mode-sm #tfa-ctrl { order:2; }   /* 說明欄固定在最右邊，手機（出現時）在它左邊 */
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
 body.tp-portal .topbar-btn[title="Account"] > img { border-radius:50%; }
@@ -8470,7 +8472,8 @@ const tpCheckIc = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" styl
 const TP_PHONE_SCREENS = ['qr', 'totp-confirm', 'mg-verify', 'rs-form'];   // Portal：這些畫面要用手機（掃 QR／讀 6 碼），其餘隱藏
 function tpPhoneVis() {
   const st = document.getElementById('tfa-stage'); if (!st) return;
-  st.classList.toggle('phone-on', !!(tp && tp.origin === 'portal' && TP_PHONE_SCREENS.includes(tp.screen)));
+  // QR 頁：先選「有驗證器」手機才出現（tp.qrPhone），不然手機一開就是驗證器畫面，還要掃什麼
+  st.classList.toggle('phone-on', !!(tp && tp.origin === 'portal' && TP_PHONE_SCREENS.includes(tp.screen) && (tp.screen !== 'qr' || tp.qrPhone)));
   tfaLayout();
 }
 function tpSyncAccountLink() {
@@ -8674,7 +8677,7 @@ function tpMgSubmit() {
 }
 function tpDisableDone() { tpCond.tfaOn = false; tp.secret = ''; tp.authAdded = false; tpToast('已寄出關閉通知信'); tpGo('off-done'); }
 function tpGenPending() {
-  tp.qrShow = false; tp.keyShow = false;
+  tp.qrShow = false; tp.keyShow = false; tp.qrPhone = false;
   tp.pending = tpMakeSecret(); tp.pendingAdded = false; tp.qrLeft = 600; tp.totpErr = '';
   if (tpQrTimer) clearInterval(tpQrTimer);
   tpQrTimer = setInterval(() => {
@@ -8867,11 +8870,11 @@ function tpChooseAuthApp(has) {
 }
 // Portal：選「有驗證器」→ 手機用相機掃 QR → 偵測到 → 開啟驗證器（加入 ASUS）→ Portal 自動帶入 6 碼
 // 裝完驗證器回到 QR 頁：再問一次「手機有沒有驗證器」，選「有」就再演示一次掃描
-function tpPortalBackToScan() { tp.qrAsked = false; tpGo('qr'); }
+function tpPortalBackToScan() { tp.qrAsked = false; tp.qrPhone = false; tpGo('qr'); }
 function tpPortalScanRun() {
   const run = ++tpAutoId, live = () => run === tpAutoId && tp && tp.origin === 'portal';
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
-  tp.autoTap = false;
+  tp.autoTap = false; tp.qrPhone = true; tpPhoneVis();   // 手機這時才從右邊滑進來
   sh.innerHTML = `<div class="tp-sheet-full tp-cam" id="tp-cam"><div class="tp-cam-top">相機</div>
     <div class="tp-cam-screen">${tfaQrSvg(tp.pending)}</div>
     <div class="tp-cam-frame"><i></i><i></i><i></i><i></i><b class="tp-cam-line"></b></div>
@@ -9284,7 +9287,7 @@ const TP_PAGES = [
   ['6_074', 'portal-prompt', 'Portal：進入時先問要不要開啟雙因驗證（立即設定／稍後再說）', () => tpJump({}, 'portal', () => tpGo('portal-prompt'))],
   ['6_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
   ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
-  ['6_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tp.noAsk = true; tpGenPending(); tpGo('qr'); })],
+  ['6_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tp.noAsk = true; tp.qrPhone = true; tpGo('qr'); })],
   ['6_075', 'portal-no-auth', 'Portal：沒有驗證器，先下載 Google／Microsoft Authenticator（附商店 QR 碼），裝完回 6_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
   ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
