@@ -8232,15 +8232,6 @@ const TP_SCREENS = {
       footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgSubmit()') });
   },
 
-  // 6_075 Portal：沒有驗證器 → 先下載（兩個 App，各附商店 QR 碼）
-  'portal-no-auth'() {
-    const row = (n, ic) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef0f3;"><span style="flex:none;display:flex;">${ic}</span><span style="flex:1;"><div style="font-weight:600;">${n}</div><div class="tfa-small" style="margin-top:2px;">用手機相機掃描，前往商店下載</div></span><span style="flex:none;width:76px;height:76px;border:1px solid #e3e6eb;border-radius:8px;padding:4px;background:#fff;">${tfaQrSvg('store:' + n)}</span></div>`;
-    return `<div class="tfa-app"><div class="tfa-body" style="padding-top:22px;">
-      <div class="tfa-h" style="margin-top:0;">先下載驗證器</div>
-      <div class="tfa-p" style="margin-bottom:10px;">在手機安裝任一款驗證器 App，再回來掃描 QR 碼。</div>
-      ${row('Google Authenticator', tpGIc)}${row('Microsoft Authenticator', tpMIc)}</div>
-      <div class="tfa-footer">${tpBtn('已安裝，回去掃描', 'tpPortalBackToScan()')}</div></div>`;
-  },
   // 6_074 Portal 進入時先問要不要開啟雙因（和 Router App 第一次進入的 sheet 相同）
   'portal-prompt'() {
     return `<div class="tfa-app"><div class="tfa-body" style="padding-top:22px;">
@@ -8450,6 +8441,7 @@ function tpNoAuthGetSheet() {
   markCurrentPage('tp:no-auth-get');
 }
 function tpInstallAuth(name) {
+  if (tp && tp.origin === 'portal') return tpPortalInstalled(name);
   tpSheetClose(); tpRecordAuthDecision(true);
   tpToast('（示範）已前往商店安裝 ' + name + '，請回來按「加入驗證器」');
 }
@@ -8865,39 +8857,58 @@ function tpChooseAuthApp(has) {
   tpAuthDecisionClose(); tpRecordAuthDecision(has);
   if (tp && TP_GET_SCREENS.includes(tp.screen)) { if (has) { tpSheetClose(); tpFetchCode(); } else tpNoAuthGetSheet(); return; }
   if (!tp || tp.screen !== 'qr') return;
-  if (tp.origin === 'portal') { if (has) tpPortalScanRun(); else tpGo('portal-no-auth'); return; }   // Portal：有 → 停在 QR 頁用手機掃；沒有 → 先下載
+  if (tp.origin === 'portal') { tpPortalScanRun(has); return; }   // Portal：手機滑入、相機掃 QR；有 → 開啟驗證器；沒有 → 手機出現商店建議
   if (has) { tpSheetClose(); tpAddAuthRun(); } else tpNoAuthSheet();
 }
 // Portal：選「有驗證器」→ 手機用相機掃 QR → 偵測到 → 開啟驗證器（加入 ASUS）→ Portal 自動帶入 6 碼
-// 裝完驗證器回到 QR 頁：再問一次「手機有沒有驗證器」，選「有」就再演示一次掃描
-function tpPortalBackToScan() { tp.qrAsked = false; tp.qrPhone = false; tpGo('qr'); }
-function tpPortalScanRun() {
-  const run = ++tpAutoId, live = () => run === tpAutoId && tp && tp.origin === 'portal';
+// 沒有驗證器：手機掃到 QR 卻沒有 App 可開 → 出現商店建議（Google／Microsoft Authenticator）
+function tpPortalStoreSheet() {
+  const sh = document.getElementById('tfa-sheet'); if (!sh) return;
+  const store = (n, ic) => `<button class="tfa-option" style="margin:0 0 8px;align-items:center;" onclick="tpInstallAuth('${n}')"><span style="flex:none;display:flex;">${ic}</span><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">App Store／Google Play</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
+  sh.insertAdjacentHTML('beforeend', `<div class="tfa-dim" id="tp-store-dim" style="z-index:40;"></div><div class="tp-sheet" id="tp-sheet" style="z-index:41;">
+    <div class="tp-sheet-grab"></div>
+    <div class="tfa-h" style="text-align:center;margin-top:6px;">找不到驗證器</div>
+    <div class="tfa-p" style="text-align:center;">先下載一個驗證器 App，裝好後再掃描一次。</div>
+    ${store('Google Authenticator', tpGIc)}${store('Microsoft Authenticator', tpMIc)}</div>`);
+  sh.classList.add('show');
+  requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
+  markCurrentPage('tp:portal-no-auth');
+}
+// 按「取得」：示範已安裝 → 手機收起 → 回到 QR 頁再問一次「有沒有驗證器」
+function tpPortalInstalled(name) {
+  tpToast('（示範）已前往商店安裝 ' + name);
+  const sh = document.getElementById('tfa-sheet'); if (sh) { sh.classList.remove('show'); sh.innerHTML = ''; }
+  tp.qrPhone = false; tp.qrAsked = false; tpAutoId++; tpPhoneVis();
+  markCurrentPage(tpSig('qr') + (PAGE_SIGNATURES[tpSig('qr') + '@p'] ? '@p' : ''));
+  tpLater(() => { if (tp.screen === 'qr') { tp.qrAsked = true; tpAutoAdd(); } }, 900);
+}
+function tpPortalScanRun(has) {
+  const run = ++tpAutoId, live = () => run === tpAutoId && tp && tp.origin === 'portal' && tp.screen === 'qr';
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
   tp.autoTap = false; tp.qrPhone = true; tpPhoneVis();   // 手機這時才從右邊滑進來
   sh.innerHTML = `<div class="tp-sheet-full tp-cam" id="tp-cam"><div class="tp-cam-top">相機</div>
     <div class="tp-cam-screen">${tfaQrSvg(tp.pending)}</div>
     <div class="tp-cam-frame"><i></i><i></i><i></i><i></i><b class="tp-cam-line"></b></div>
-    <div class="tp-cam-chip">開啟「Authenticator」<small>otpauth://totp/ASUS…</small></div></div>`;
+    <div class="tp-cam-chip">${has ? '開啟「Authenticator」<small>otpauth://totp/ASUS…</small>' : '找不到可以開啟的 App<small>需要先安裝驗證器</small>'}</div></div>`;
   sh.classList.add('show');
-  tpLater(() => { if (!live() || tp.screen !== 'qr') return; const c = document.getElementById('tp-cam'); if (c) c.classList.add('found'); }, 1900);
+  tpLater(() => { if (!live()) return; const c = document.getElementById('tp-cam'); if (c) c.classList.add('found'); }, 1900);
+  if (!has) { tpLater(() => { if (live()) tpPortalStoreSheet(); }, 3000); return; }
   tpLater(() => {
-    if (!live() || tp.screen !== 'qr') return;
+    if (!live()) return;
     sh.classList.remove('show'); sh.innerHTML = '';
     tpAddAuth(true); tpRenderPhone();
     const ma = document.querySelector('#tfa-content .ma'); if (ma) ma.classList.add('launch');
     tpRenderControls();
   }, 3000);
-  tpLater(() => { if (!live() || tp.screen !== 'qr') return; tp.autoTap = tp.pending; tpRenderPhone(); }, 4200);
+  tpLater(() => { if (!live()) return; tp.autoTap = tp.pending; tpRenderPhone(); }, 4200);
   tpLater(() => {
-    if (!live() || tp.screen !== 'qr') return;
+    if (!live()) return;
     const code = tpCurrent(tp.pending); tp.autoTap = false;
     tpGo('totp-confirm');
-    const typeAt = i => {
+    const typeAt = i => {   // 帶入 6 碼後停在這一頁，由使用者按「確認並開啟」
       if (run !== tpAutoId || tp.screen !== 'totp-confirm') return;
       const el = document.getElementById('tp-code-input');
-      if (!el || el.dataset.touched) return;
-      if (i > 6) return tpLater(() => { if (run === tpAutoId && tp.screen === 'totp-confirm') tpConfirmSubmit(); }, 900);
+      if (!el || el.dataset.touched || i > 6) return;
       el.value = code.slice(0, i); tpCodeInput(el);
       tpLater(() => typeAt(i + 1), 280);
     };
@@ -9288,7 +9299,7 @@ const TP_PAGES = [
   ['6_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
   ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
   ['6_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tp.noAsk = true; tp.qrPhone = true; tpGo('qr'); })],
-  ['6_075', 'portal-no-auth', 'Portal：沒有驗證器，先下載 Google／Microsoft Authenticator（附商店 QR 碼），裝完回 6_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
+  ['6_075', 'portal-no-auth', 'Portal：沒有驗證器，手機掃描後出現商店建議（Google／Microsoft Authenticator），裝好再回 6_071 掃描', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tp.noAsk = true; tp.qrPhone = true; tpGo('qr'); tpLater(() => { tpPortalScanRun(false); }, 200); })],
   ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
 TP_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：')[0], 'totp', act, 'tp:' + sig, desc));
