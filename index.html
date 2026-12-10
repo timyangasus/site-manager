@@ -8237,7 +8237,7 @@ const TP_SCREENS = {
       <div class="tfa-h" style="margin-top:0;">先下載驗證器</div>
       <div class="tfa-p" style="margin-bottom:10px;">在手機安裝任一款驗證器 App，再回來掃描 QR 碼。</div>
       ${row('Google Authenticator', tpGIc)}${row('Microsoft Authenticator', tpMIc)}</div>
-      <div class="tfa-footer">${tpBtn('已安裝，回去掃描', "tpGo('qr')")}</div></div>`;
+      <div class="tfa-footer">${tpBtn('已安裝，回去掃描', 'tpPortalBackToScan()')}</div></div>`;
   },
   // 6_074 Portal 進入時先問要不要開啟雙因（和 Router App 第一次進入的 sheet 相同）
   'portal-prompt'() {
@@ -8866,6 +8866,8 @@ function tpChooseAuthApp(has) {
   if (has) { tpSheetClose(); tpAddAuthRun(); } else tpNoAuthSheet();
 }
 // Portal：選「有驗證器」→ 手機用相機掃 QR → 偵測到 → 開啟驗證器（加入 ASUS）→ Portal 自動帶入 6 碼
+// 裝完驗證器回到 QR 頁：再問一次「手機有沒有驗證器」，選「有」就再演示一次掃描
+function tpPortalBackToScan() { tp.qrAsked = false; tpGo('qr'); }
 function tpPortalScanRun() {
   const run = ++tpAutoId, live = () => run === tpAutoId && tp && tp.origin === 'portal';
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
