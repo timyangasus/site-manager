@@ -8865,9 +8865,11 @@ function tpTick() {
 const TP_PATH_APP = 'Router App 首頁 → 點頭像 → 帳號列 → Account Management → Two-step verification';
 const TP_PRESETS = [
   ['A', '開啟雙因（已有 Email）', 'app', {}, null, TP_PATH_APP + ' → 開啟雙因驗證'],
+  ['A2', '開啟雙因（Portal 經雲端）', 'portal', {}, null, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證（Portal 只能用 ASUS 帳號登入，所以沒有社群登入／先綁定 Email 的分支）'],
   ['B', '未登入 → 登入（無 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, null, 'Router App 首頁（未登入）→ 左上 ☰ → Login → 選 Apple 或 Facebook → Account Binding → 首頁，之後同 B3'],
   ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 先綁定 Email'],
   ['B2', '開啟時發現已在別處開啟→改走換發', 'app', { alreadyOn:true }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 重新登入後發現已開啟'],
+  ['B4', '開啟時發現已在別處開啟→改走換發（Portal）', 'portal', { alreadyOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證 → 重新登入後發現已開啟'],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpGo('app-account'), '從 6_007（Account Management）開始 → 重設路由器管理員密碼'],
   ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 重設路由器管理員密碼'],
   ['C3', '重設密碼，但未開啟雙因', 'app', {}, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
