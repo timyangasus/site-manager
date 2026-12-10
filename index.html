@@ -8198,33 +8198,26 @@ const TP_SCREENS = {
       <div class="tfa-h">重設路由器管理員密碼</div>
       <div class="tfa-p">不需要記得原本的管理員密碼。</div>
       <ul class="tfa-list">
-        <li><span class="tfa-num">1</span><span>登入並選擇路由器</span></li>
+        <li><span class="tfa-num">1</span><span>登入並連線到這台路由器</span></li>
         <li><span class="tfa-num">2</span><span>輸入新密碼與驗證器 6 碼</span></li>
         <li><span class="tfa-num">3</span><span>驗證通過後完成重設</span></li>
       </ul>`,
       footer: tpBtn('開始', "tpGo('rs-reauth')") });
   },
   'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('rs-intro')"); },
-  'rs-pick'() {
-    const row = (r, i) => `<button class="tfa-option" style="${tp.router === i ? 'border-color:#2f6bdb;background:#f3f8ff;' : ''}" onclick="tp.router=${i};tpGo('rs-pick')"><span><img src="${TFA_IMG}" alt="" style="width:36px;height:36px;object-fit:contain;"></span><span><div class="tfa-option-title">${r.name}</div><div class="tfa-option-desc">MAC 後 6 碼 ${r.mac}</div></span><span class="tfa-option-chev">${tp.router === i ? '✓' : ''}</span></button>`;
-    return tpPage({ onLeft:"tpGo('rs-reauth')", title:'重設管理員密碼', body:`
-      <div class="tfa-h">選擇要重設的路由器</div>
-      ${TP_ROUTERS.map(row).join('')}`,
-      footer: tpBtn('連線到這台路由器', "tpGo('rs-connect')") });
-  },
   'rs-connect'() {
     const rows = tp.origin === 'portal'
       ? ['連線到路由器', '確認路由器身分', '準備重設']
       : ['連線到路由器', '確認路由器身分', '準備重設'];
     const st = tp.connStep || 0;
-    return tpPage({ left:'close', onLeft:"tpGo('rs-pick')", title:'重設管理員密碼', body:`
+    return tpPage({ left:'close', onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
       ${tpRouterChip()}
       <div class="tfa-h">正在連線…</div>
       <ul class="tfa-steps">${rows.map((r, i) => `<li class="${i < st ? 'done' : i === st ? 'active' : ''}"><span class="tfa-step-ic">${i < st ? tfaI.checkSm : i === st ? '<div class="tfa-spinner sm"></div>' : '<div class="tfa-dot"></div>'}</span>${r}</li>`).join('')}</ul>`,
       footer: '' });
   },
   'rs-form'() {
-    return tpPage({ onLeft:"tpGo('rs-pick')", title:'重設管理員密碼', body:`
+    return tpPage({ onLeft:"tpGo('rs-intro')", title:'重設管理員密碼', body:`
       ${tpRouterChip()}
       <div class="tfa-h">設定新密碼</div>
       <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.rsPass)}
@@ -8571,7 +8564,7 @@ function tpReauthSubmit() {
   const scr = tp.screen;
   const next = () => {
     if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); if (tpCond.hasEmail) return tpSendCode('enable'); return tpGo('em-input'); }
-    if (scr === 'rs-reauth') return tpGo('rs-pick');
+    if (scr === 'rs-reauth') return tpGo('rs-connect');
     if (scr === 'rc-reauth') return tpSendCode('recover');
   };
   if (tpSocial()) return tpSocialReauth(scr, next);
@@ -8988,8 +8981,7 @@ function tpPlaySteps(key) {
   const reset = code => [
     { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-intro') },
     { cap:'點「開始」', tap:'t:開始', until:tpOn('rs-reauth') },
-    ...reauth('rs-pick'),
-    { cap:'點「連線到這台路由器」', tap:'t:連線到這台路由器', until:tpOn('rs-connect') },
+    ...reauth('rs-connect'),
     { cap:'等它自動連線（約 2 秒）', pre:200, until:tpOn('rs-form') },
     { cap:'輸入驗證器上的 6 碼' + (code === 'wrong' ? '（故意打錯）' : ''), code, pre:900, until:() => true },
     { cap:'點「重設密碼」', tap:'t:重設密碼', until:tpOn('rs-denied'), post:300 },
@@ -9093,7 +9085,7 @@ function tpRenderControls() {
       <ol>
         <li>入口（暫定，待 RD 確認）：Router App 頭像 → 側邊欄 → 帳號列 → Account Management → Two-step verification（第一次進入 App 時，底部 sheet 彈出提示）；Portal 右上角 Account → 雙因驗證。</li>
         <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
-        <li>重設密碼：先開啟雙因；重新登入 → 選路由器 → 連線（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
+        <li>重設密碼：先開啟雙因；重新登入 → 連線到目前這台路由器（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
         <li>拿不到驗證碼：任何要輸入 6 碼的畫面都有入口；信箱 6 碼重新開啟，不設等待期。</li>
         <li>Portal 起點：直接用 Site Manager，6_TOTP 畫面以對話框浮在上面，右邊手機當驗證器；Router App 起點用「切到驗證器 App」。</li>
         <li>驗證器 6 碼是示範演算法，只示範規則（30 秒一組、前後各 1 格、用過不再接受）。</li>
@@ -9151,7 +9143,6 @@ const TP_PAGES = [
   ['6_030', 'rs-need-2fa', '重設管理員密碼：尚未開啟雙因，先去開啟', () => tpJump({}, 'app', () => tpRsStart())],
   ['6_031', 'rs-intro', '重設管理員密碼：說明（不需要原密碼，需要驗證器 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpRsStart())],
   ['6_032', 'rs-reauth', '重設前當下重新登入 ASUS 帳號（雲端記下來源 IP）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-reauth'))],
-  ['6_033', 'rs-pick', '選擇要重設的路由器（名稱 + MAC 後 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-pick'))],
   ['6_034', 'rs-connect', '連上路由器：區網直連 + remote login', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-connect'))],
   ['6_035', 'rs-form', '輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-form'))],
   ['6_036', 'rs-verify', '處理中：路由器問雲端，雲端驗 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.rsCode = '000000'; tp.vStep = 0; tpGo('rs-verify'); })],
