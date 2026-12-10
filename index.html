@@ -9010,7 +9010,7 @@ const TP_PRESETS = [
   ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; }, TP_PATH_APP + ' → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
 ];
 let tpActivePreset = 'A2';
-let tpTab = 'portal';   // 測試控制欄的分頁：Portal（優先）／Router App
+let tpTab = 'portal';   // 測試控制欄的分頁：Portal／Router App（預設 Portal）
 function tpSetTab(t) { tpTab = t; tpRenderControls(); }
 function tpApplyPreset(i) {
   const [key, , origin, cond, after] = TP_PRESETS[i];
@@ -9206,7 +9206,7 @@ function tpRenderControls() {
       const list = TP_PRESETS.map((p, i) => [p, i]).filter(([p]) => p[2] === tpTab);
       const cur = TP_PRESETS.find(p => p[0] === tpActivePreset);
       const abn = list.filter(([p]) => TP_FORK_SHORT[p[0]]);
-      return `<div class="tp-tabs"><button class="${tpTab === 'portal' ? 'on' : ''}" onclick="tpSetTab('portal')">Portal<small>優先</small></button><button class="${tpTab === 'app' ? 'on' : ''}" onclick="tpSetTab('app')">Router App</button></div>
+      return `<div class="tp-tabs"><button class="${tpTab === 'portal' ? 'on' : ''}" onclick="tpSetTab('portal')">Portal</button><button class="${tpTab === 'app' ? 'on' : ''}" onclick="tpSetTab('app')">Router App</button></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">其他異常（6 碼打錯、被鎖定、逾時、拿不到驗證碼）流程與 Router App 相同，Portal 版自動示範尚未製作。</div>' : ''}</div>
     ${cur && cur[5] ? `<div class="tfa-c-note" style="margin-top:8px;">路徑：${cur[5]}</div>` : ''}`;
