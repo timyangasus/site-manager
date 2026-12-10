@@ -9073,29 +9073,10 @@ function tpSetCond(k, raw) {
 function tpRenderControls() {
   const el = document.getElementById('tfa-ctrl'); if (!el || !tp) return;
   tpSyncAccountLink();
-  const s = tp.screen, ev = [];
-  const secret = tp.pending && tp.pendingAdded ? tp.pending : tp.secret;
-  if (['em-code'].includes(s)) {
-    if (tp.demoWrongCode) ev.push(`<div class="tfa-c-note">自動填入時會故意打錯最後一碼</div>`);
-    ev.push(`<div class="tfa-c-note">本次信箱驗證碼：${tp.code ? `<span class="tfa-c-code">${tp.code}</span>` : '（已失效，請重新寄送）'}</div>`);
-    if (tp.code) ev.push(`<button class="tfa-c-btn" onclick="tpShowMail()">再跳一次郵件通知</button>`, `<button class="tfa-c-btn" onclick="tpFillCode('000000')">填入錯誤驗證碼</button>`,
-      `<button class="tfa-c-btn" onclick="tp.codeExpired=true;tpToast('（測試）驗證碼已過期');tpRenderControls()">${tp.codeExpired ? '✓ 驗證碼已過期' : '讓驗證碼過期'}</button>`);
-  }
-  if (['qr', 'totp-confirm', 'mg-verify', 'rs-form'].includes(s)) {
-    if (tp.pending && !tp.pendingAdded) ev.push(`<button class="tfa-c-btn" onclick="tpAddAuth()">模擬掃描 QR 碼（加入驗證器）</button>`);
-    ev.push(`<div class="tfa-c-note">驗證器目前的 6 碼：<span class="tfa-c-code" id="tp-c-code">${secret ? tpCurrent(secret) + '（' + tpLeftSec() + ' 秒）' : '—'}</span></div>`);
-    if (secret && tpIsUsed(secret)) ev.push(`<div class="tfa-c-note">這一組 6 碼剛用過，不能再用；等 30 秒或快轉。</div>`);
-    if (secret) ev.push(`<button class="tfa-c-btn" onclick="tpFastForward()">快轉到下一組 6 碼（跳過 ${tpLeftSec()} 秒）</button>`, `<button class="tfa-c-btn" onclick="tpFillCode(tpCurrent('${secret}'))">填入正確的 6 碼</button>`, `<button class="tfa-c-btn" onclick="tpFillCode('000000')">填入錯誤的 6 碼</button>`);
-    if (tp.used.length) { const u = tp.used[tp.used.length - 1]; ev.push(`<button class="tfa-c-btn" onclick="tpFillCode(tpCodeAt('${u.split(':')[0]}',${u.split(':')[1]}))">填入剛用過的 6 碼（會被拒絕）</button>`); }
-    if (tp.origin === 'app') ev.push(`<button class="tfa-c-btn" onclick="tpOpenAuth()">切到驗證器 App（手機）</button>`);
-  }
-  if (s === 'qr') ev.push(`<button class="tfa-c-btn" onclick="tpQrExpire()">模擬密鑰逾時（10 分鐘到）</button>`);
-  if (['en-reauth', 'rs-reauth', 'rc-reauth', 'mg-verify'].includes(s)) ev.push(`<button class="tfa-c-btn" onclick="tpCond.loginOk=!tpCond.loginOk;tpRenderControls()">下次登入：${tpCond.loginOk ? '改成密碼錯誤' : '改成登入成功'}</button>`);
   el.innerHTML = `
     <div class="tfa-c-head">TOTP://測試控制</div>
     <div class="tfa-c-sub">這一欄只用來切換情境，不是產品畫面</div>
     ${tpPlayCard()}
-    ${ev.length ? `<div class="tfa-c-sec" style="border-top:none;margin-top:6px;"><div class="tfa-c-label">這一步可以模擬</div><div class="tfa-c-events">${ev.join('')}</div></div>` : ''}
     ${(() => {
       const pb = (p, i) => `<button class="tfa-c-btn wide${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${TP_FORK_SHORT[p[0]] ? TP_FORK_SHORT[p[0]].replace(/^分岔：/, '') : p[1]}</button>`;
       const list = TP_PRESETS.map((p, i) => [p, i]);
