@@ -8088,14 +8088,14 @@ const TP_SCREENS = {
       <div class="tfa-field-label" style="margin-top:18px;">金鑰</div>
       <div class="tp-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="flex:1;line-height:1.7;">${tpFmtKey(tp.pending).replace(/^((?:\S+ ){3}\S+) /, '$1<br>')}</span><button class="tfa-forgot" style="margin:0;padding:4px 6px;font-size:13px;" onclick="tpCopyKey()">複製</button></div>
       ${tp.qrShow ? `<div class="tp-qr">${tfaQrSvg(tp.pending)}</div>` : ''}
-      <div style="text-align:center;margin-top:8px;"><button class="tfa-forgot" onclick="tpToggleQr()">${tp.qrShow ? '收起 QR 碼' : '改用另一台裝置掃描'}</button></div>`
+      <div style="text-align:center;margin-top:8px;"><button class="tfa-forgot" onclick="tpToggleQr()">${tp.qrShow ? '收起 QR Code' : '顯示 QR Code'}</button></div>`
       : `<div class="tfa-h">用驗證器掃描 QR 碼</div>
       <div class="tfa-p">請用手機上的驗證器 App 掃描。</div>
       <div class="tfa-banner info">QR 碼<b>只顯示這一次</b>，請在 10 分鐘內完成。</div>
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
       <div class="tp-key">${tpFmtKey(tp.pending)}</div>
       <div class="tfa-small" style="margin-top:10px;">還沒有驗證器？先在手機下載 Google Authenticator 或 Microsoft Authenticator，再掃描。</div>`}
-${app ? `<div style="text-align:center;margin-top:6px;"><button class="tfa-forgot" onclick="tpNoAuthSheet()">還沒有驗證器？</button></div>` : ''}`,
+`,
       footer: (app ? tpBtn('加入驗證器', 'tpAutoAdd()') : '')
             + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
   },
@@ -8333,12 +8333,12 @@ function tpShowSheet() {
   requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
 }
 // 手機沒有驗證器：推薦下載（示範：按下載視為已安裝，回來再按「加入驗證器」）
-function tpNoAuthSheet(notFound) {
+function tpNoAuthSheet() {
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
   const store = (n, sub) => `<button class="tfa-option" style="margin:0 0 8px;" onclick="tpInstallAuth('${n}')"><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">${sub}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
   sh.innerHTML = `<div class="tfa-dim" onclick="tpSheetClose()"></div><div class="tp-sheet" id="tp-sheet">
     <div class="tp-sheet-grab"></div>
-    <div class="tfa-h" style="text-align:center;margin-top:6px;">${notFound ? '找不到驗證器' : '還沒有驗證器？'}</div>
+    <div class="tfa-h" style="text-align:center;margin-top:6px;">找不到驗證器</div>
     <div class="tfa-p" style="text-align:center;">先下載一個驗證器 App，回來再按「加入驗證器」。這組金鑰 10 分鐘內有效。</div>
     ${store('Google Authenticator', 'App Store／Google Play')}
     ${store('Microsoft Authenticator', 'App Store／Google Play')}
@@ -8725,7 +8725,7 @@ function tpRenderPhone() {
 // 示範：加入驗證器後自動走完「看到 6 碼 → 回 Router App → 輸入 6 碼 → 確認」，看起來像使用者自己操作
 let tpAutoId = 0;
 function tpAutoAdd() {
-  if (!tpCond.hasAuthApp) return tpNoAuthSheet(true);   // 手機找不到可處理 otpauth:// 的 App
+  if (!tpCond.hasAuthApp) return tpNoAuthSheet();   // 手機找不到可處理 otpauth:// 的 App
   const run = ++tpAutoId;
   tp.autoTap = false;
   tpOpenAuth(true);
