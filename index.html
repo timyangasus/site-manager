@@ -8338,7 +8338,8 @@ function tpNoAuthSheet() {
   const store = (n, sub) => `<button class="tfa-option" style="margin:0 0 8px;" onclick="tpInstallAuth('${n}')"><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">${sub}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
   sh.innerHTML = `<div class="tfa-dim" onclick="tpSheetClose()"></div><div class="tp-sheet" id="tp-sheet">
     <div class="tp-sheet-grab"></div>
-    <div class="tfa-h" style="text-align:center;margin-top:6px;">找不到驗證器</div>
+    <div style="display:flex;justify-content:center;">${tpHero('phone', 'amber')}</div>
+    <div class="tfa-h" style="text-align:center;margin-top:0;">找不到驗證器</div>
     <div class="tfa-p" style="text-align:center;">先下載一個驗證器 App，回來再按「加入驗證器」。這組金鑰 10 分鐘內有效。</div>
     ${store('Google Authenticator', 'App Store／Google Play')}
     ${store('Microsoft Authenticator', 'App Store／Google Play')}
