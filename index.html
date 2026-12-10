@@ -8348,6 +8348,7 @@ function tpNoAuthSheet() {
     ${tpBtn('關閉', 'tpSheetClose()', 'text')}</div>`;
   sh.classList.add('show');
   requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
+  markCurrentPage(tp.flow === 'enable' ? 'tp:no-auth' : 'tp:rc-no-auth');
 }
 function tpInstallAuth(name) {
   tpCond.hasAuthApp = true; tpSheetClose(); tpRenderControls();
@@ -8355,6 +8356,7 @@ function tpInstallAuth(name) {
 }
 function tpSheetClose(later) {
   const e = document.getElementById('tp-sheet'); if (e) e.classList.remove('in');
+  if (tp && tp.screen === 'qr') markCurrentPage(tpSig('qr'));
   if (later && !tpCond.tfaOn) {   // 按了「稍後」：頭像加紅點，提醒入口還在這裡
     tp.sheetLater = true;
     const av = document.getElementById('tp-ah-avatar');
@@ -9103,6 +9105,7 @@ const TP_PAGES = [
   ['6_017', 'totp-confirm', '輸入驗證器上的 6 碼，啟用雙因', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
   ['6_018', 'done-enable', '雙因驗證已開啟，開啟通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'enable'; tpGo('done'); })],
   ['6_019', 'qr-expired', '待啟用密鑰逾時（10 分鐘），要重新開始', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('qr-expired'); })],
+  ['6_024', 'no-auth', '找不到驗證器：按「加入驗證器」後手機找不到驗證器，推薦去商店下載（裝完回 6_016 再按一次）', () => tpJump({ hasAuthApp:false }, 'app', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); tpNoAuthSheet(); })],
   ['6_020', 'manage', '管理驗證器（已開啟）：換發或關閉', () => tpJump({ tfaOn:true }, 'app', () => tpGo('manage'))],
   ['6_021', 'mg-verify-reissue', '換發：重新登入 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpStartManage('reissue'))],
   ['6_022', 'mg-verify-disable', '關閉：重新登入 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpStartManage('disable'))],
@@ -9127,6 +9130,7 @@ const TP_PAGES = [
   ['6_053', 'rc-em-code', '拿不到驗證碼：輸入信箱 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tpSendCode('recover'); })],
   ['6_054', 'rc-qr', '拿不到驗證碼：加入新的驗證器', tpToQr(true)],
   ['6_055', 'rc-totp-confirm', '拿不到驗證碼：輸入新驗證器 6 碼，新密鑰啟用、舊密鑰作廢', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
+  ['6_059', 'rc-no-auth', '換發驗證器：找不到驗證器，推薦去商店下載', () => tpJump({ tfaOn:true, hasAuthApp:false }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); tpNoAuthSheet(); })],
   ['6_056', 'done-recover', '已換發新的驗證器（不設等待期），換發通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGo('done'); })],
   ['6_070', 'portal-idle', 'Portal（Site Manager）：右上角 Account → 雙因驗證（右邊手機當驗證器）', () => tpJump({}, 'portal')],
   ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
