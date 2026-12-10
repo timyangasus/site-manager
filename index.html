@@ -8837,7 +8837,7 @@ function tpTick() {
 const TP_PATH_APP = 'Router App 首頁 → 點頭像 → 帳號列 → Account Management → Two-step verification';
 const TP_PRESETS = [
   ['A', '開啟雙因（已有 Email）', 'app', {}, null, TP_PATH_APP + ' → 開啟雙因驗證'],
-  ['B', '未登入 → 登入（Apple／Facebook 沒有 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, null, 'Router App 首頁（未登入）→ 左上 ☰ → Login → 選 Apple 或 Facebook → Account Binding → 首頁，之後同 B3'],
+  ['B', '未登入 → 登入（無 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, null, 'Router App 首頁（未登入）→ 左上 ☰ → Login → 選 Apple 或 Facebook → Account Binding → 首頁，之後同 B3'],
   ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 先綁定 Email'],
   ['B2', '開啟時發現已在別處開啟→改走換發', 'app', { alreadyOn:true }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 重新登入後發現已開啟'],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
@@ -9056,29 +9056,24 @@ function tpRenderControls() {
   }
   if (s === 'qr') ev.push(`<button class="tfa-c-btn" onclick="tpQrExpire()">模擬密鑰逾時（10 分鐘到）</button>`);
   if (['en-reauth', 'rs-reauth', 'rc-reauth', 'mg-verify'].includes(s)) ev.push(`<button class="tfa-c-btn" onclick="tpCond.loginOk=!tpCond.loginOk;tpRenderControls()">下次登入：${tpCond.loginOk ? '改成密碼錯誤' : '改成登入成功'}</button>`);
-  if (!ev.length) ev.push('<div class="tfa-c-note">目前畫面沒有需要模擬的外部事件。</div>');
   el.innerHTML = `
     <div class="tfa-c-head">TOTP://測試控制</div>
     <div class="tfa-c-sub">這一欄只用來切換情境，不是產品畫面</div>
     ${tpPlayCard()}
-    <div class="tfa-c-label">起點</div>
-    <div class="tfa-c-grid">
-      <button class="tfa-c-btn${tp.origin === 'app' ? ' on' : ''}" onclick="tpActivePreset='';tpStart('app')">Router App</button>
-      <button class="tfa-c-btn${tp.origin === 'portal' ? ' on' : ''}" onclick="tpActivePreset='';tpStart('portal')">Portal</button>
-    </div>
+    ${ev.length ? `<div class="tfa-c-sec" style="border-top:none;margin-top:6px;"><div class="tfa-c-label">這一步可以模擬</div><div class="tfa-c-events">${ev.join('')}</div></div>` : ''}
     ${(() => {
-      const pb = (p, i) => `<button class="tfa-c-btn${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${p[1]}${TP_FORK_SHORT[p[0]] ? `<br><span class="tp-c-fork">${TP_FORK_SHORT[p[0]]}</span>` : ''}</button>`;
+      const pb = (p, i) => `<button class="tfa-c-btn wide${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${TP_FORK_SHORT[p[0]] ? TP_FORK_SHORT[p[0]].replace(/^分岔：/, '') : p[1]}</button>`;
       const list = TP_PRESETS.map((p, i) => [p, i]);
       const cur = TP_PRESETS.find(p => p[0] === tpActivePreset);
-      const note = k => cur && cur[5] && (!!TP_FORK_SHORT[cur[0]]) === k ? `<div class="tfa-c-note" style="margin-top:6px;">路徑：${cur[5]}</div>` : '';
-      return `<div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-grid">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div>${note(false)}</div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到分岔點停下）</div><div class="tfa-c-grid">${list.filter(([p]) => TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div>${note(true)}</div>`;
+      return `<div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${list.filter(([p]) => TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
+    ${cur && cur[5] ? `<div class="tfa-c-note" style="margin-top:8px;">路徑：${cur[5]}</div>` : ''}`;
     })()}
-    <div class="tfa-c-sec"><div class="tfa-c-label">條件（下一次檢查時生效）</div>
+    <div class="tfa-c-sec"><details><summary>進階條件</summary>
+      <div class="tfa-c-note" style="margin:6px 0;">一般不用動，情境會自動帶好。下一次檢查時生效。</div>
       ${Object.entries(TP_COND_OPTIONS).map(([k, o]) => `<div class="tfa-c-row"><span>${o.label}</span><select onchange="tpSetCond('${k}', this.value)">${o.opts.map(([v, l]) => `<option value="${v}"${String(v) === String(tpCond[k]) ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
-    </div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">模擬事件</div><div class="tfa-c-events">${ev.join('')}</div></div>
-    <div class="tfa-c-sec"><details><summary>操作說明與待確認事項</summary>
+    </details></div>
+    <div class="tfa-c-sec"><details><summary>說明與待確認事項</summary>
       <ol>
         <li>入口（暫定，待 RD 確認）：Router App 頭像 → 側邊欄 → 帳號列 → Account Management → Two-step verification（第一次進入 App 時，底部 sheet 彈出提示）；Portal 右上角 Account → 雙因驗證。</li>
         <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
