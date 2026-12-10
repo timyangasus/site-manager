@@ -7930,7 +7930,7 @@ function tpCodeBox(id, err) {
 }
 // 要輸入「驗證器 6 碼」的畫面：6 格下面放「取得驗證碼」，再下面是「拿不到驗證碼？」
 function tpGetCodeBlock() {
-  return `<div class="tp-getcode"><button class="tp-getcode-btn" onclick="tpGetCode()">${tfaI.phone.replace(/width="\d+" height="\d+"/, 'width="20" height="20"')}取得驗證碼</button>
+  return `<div class="tp-getcode"><button class="tp-getcode-btn" onclick="tpGetCode()">取得驗證碼</button>
       <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
 }
 function tpCodeInput(el) {
