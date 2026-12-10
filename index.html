@@ -8335,14 +8335,15 @@ function tpShowSheet() {
 // 手機沒有驗證器：推薦下載（示範：按下載視為已安裝，回來再按「加入驗證器」）
 function tpNoAuthSheet() {
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
-  const store = (n, sub) => `<button class="tfa-option" style="margin:0 0 8px;" onclick="tpInstallAuth('${n}')"><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">${sub}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
+  const gIc = `<svg width="44" height="44" viewBox="0 0 44 44"><rect x="0.6" y="0.6" width="42.8" height="42.8" rx="11" fill="#fff" stroke="#e3e6eb"/><circle cx="22" cy="22" r="10" fill="none" stroke="#4285f4" stroke-width="6" stroke-dasharray="15.7 47.1" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#ea4335" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-15.7" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#fbbc04" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-31.4" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#34a853" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-47.1" transform="rotate(-90 22 22)"/></svg>`;
+  const mIc = `<svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="#0f6cbd"/><path d="M22 10l10 3.6v8.1c0 6.1-4.2 10.4-10 12.3-5.8-1.9-10-6.2-10-12.3v-8.1z" fill="#fff"/><path d="M17.6 22.2l3.2 3.2 5.8-6.2" stroke="#0f6cbd" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const store = (n, sub, ic) => `<button class="tfa-option" style="margin:0 0 8px;align-items:center;" onclick="tpInstallAuth('${n}')"><span style="flex:none;display:flex;">${ic}</span><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">${sub}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
   sh.innerHTML = `<div class="tfa-dim" onclick="tpSheetClose()"></div><div class="tp-sheet" id="tp-sheet">
     <div class="tp-sheet-grab"></div>
-    <div style="display:flex;justify-content:center;">${tpHero('phone', 'amber')}</div>
-    <div class="tfa-h" style="text-align:center;margin-top:0;">找不到驗證器</div>
+    <div class="tfa-h" style="text-align:center;margin-top:6px;">找不到驗證器</div>
     <div class="tfa-p" style="text-align:center;">先下載一個驗證器 App，回來再按「加入驗證器」。這組金鑰 10 分鐘內有效。</div>
-    ${store('Google Authenticator', 'App Store／Google Play')}
-    ${store('Microsoft Authenticator', 'App Store／Google Play')}
+    ${store('Google Authenticator', 'App Store／Google Play', gIc)}
+    ${store('Microsoft Authenticator', 'App Store／Google Play', mIc)}
     <div class="tfa-small" style="text-align:center;margin:4px 0 6px;">也可以用「複製金鑰」手動貼到你慣用的驗證器。</div>
     ${tpBtn('關閉', 'tpSheetClose()', 'text')}</div>`;
   sh.classList.add('show');
