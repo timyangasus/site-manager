@@ -7766,8 +7766,23 @@ body.tp-portal .account-panel { right:calc(var(--tfa-dock-w,0px) + 12px); }
 #tfa-stage.mode-sm #tfa-ctrl { order:2; }   /* 說明欄固定在最右邊，手機（出現時）在它左邊 */
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
 body.tp-portal .topbar-btn[title="Account"] > img { border-radius:50%; }
-.tp-acc-hint { display:inline-block; margin-left:6px; padding:0 7px; border-radius:9px; background:#e53935; color:#fff; font-size:10px; font-weight:600; line-height:16px; vertical-align:1px; }
-body.tp-portal .account-change-email:not(.tp-account-link2) { margin-bottom:6px; }
+.tp-acc-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#e53935; margin-left:6px; vertical-align:2px; }
+/* Portal 的 Account 面板：三個連結排成一組清單（行距一致、有分隔線），不再擠在一起 */
+body.tp-portal .account-panel { padding:24px 20px 16px; }
+body.tp-portal .account-email { margin-bottom:14px; }
+body.tp-portal .account-change-email { margin:0; padding:10px 0; font-size:13px; border-top:1px solid rgba(0,0,0,.07); text-decoration:none; }
+body.tp-portal .account-change-email:hover { background:rgba(21,101,192,.05); text-decoration:none; }
+body.tp-portal .account-change-email.tp-account-link2 { border-bottom:1px solid rgba(0,0,0,.07); margin-bottom:16px; }
+body.tp-portal .account-logout-btn { margin-bottom:14px; }
+/* Portal 進入時的「開啟雙因驗證」對話框：小一點 */
+#tfa-web-card.tp-webcard.tp-small { width:340px; padding:4px 2px 6px; }
+#tfa-web-card.tp-small .tfa-hero { width:52px; height:52px; margin:0 auto 8px; }
+#tfa-web-card.tp-small .tfa-hero svg { width:26px; height:26px; }
+#tfa-web-card.tp-small .tfa-h { font-size:19px; margin:4px 0 8px; }
+#tfa-web-card.tp-small .tfa-p { font-size:13.5px; margin-bottom:6px; }
+#tfa-web-card.tp-small .tfa-btn { height:44px; font-size:15px; border-radius:22px; }
+#tfa-web-card.tp-small .tfa-btn-text { height:36px; }
+#tfa-web-card.tp-small .tfa-footer { padding:6px 22px 18px; }
 /* 底部 sheet */
 .tp-sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:28px 28px 0 0; padding:10px 22px 36px; box-shadow:0 -10px 40px rgba(0,0,0,.18); transform:translateY(105%); transition:transform .32s cubic-bezier(.2,.8,.2,1); }
 .tp-sheet.in { transform:translateY(0); }
@@ -8194,7 +8209,7 @@ const TP_SCREENS = {
 
   // 6_074 Portal 進入時先問要不要開啟雙因（和 Router App 第一次進入的 sheet 相同）
   'portal-prompt'() {
-    return `<div class="tfa-app"><div class="tfa-body" style="padding-top:30px;">
+    return `<div class="tfa-app"><div class="tfa-body" style="padding-top:22px;">
       <div class="tfa-hero tfa-hero-blue" style="margin:0 auto 12px;">${tfaI.key}</div>
       <div class="tfa-h" style="text-align:center;margin-top:0;">開啟雙因驗證</div>
       <div class="tfa-p" style="text-align:center;">忘記路由器密碼時，可以用驗證器的 6 碼自己重設，不必恢復原廠。</div></div>
@@ -8427,7 +8442,7 @@ function tpPhoneVis() {
 }
 function tpSyncAccountLink() {
   const hint = !!(tp && tp.origin === 'portal' && tp.sheetLater && !tpCond.tfaOn);
-  document.querySelectorAll('.tp-account-link').forEach(a => { a.innerHTML = tpCond.tfaOn ? '雙因驗證 <span style="color:#1e7a3a;font-weight:600;">✓ 已開啟</span>' : '雙因驗證' + (hint ? '<span class="tp-acc-hint">建議開啟</span>' : ''); });
+  document.querySelectorAll('.tp-account-link').forEach(a => { a.innerHTML = tpCond.tfaOn ? '雙因驗證 <span style="color:#1e7a3a;font-weight:600;">✓ 已開啟</span>' : '雙因驗證' + (hint ? '<i class="tp-acc-dot"></i>' : ''); });
   const b = document.querySelector('.topbar-btn[title="Account"]');
   if (b) { const d = b.querySelector('.tp-dot'); if (hint && !d) b.insertAdjacentHTML('afterbegin', '<i class="tp-dot tp-dot-lg"></i>'); else if (!hint && d) d.remove(); }
 }
@@ -8539,7 +8554,7 @@ function tpAfter(screen) {
 function tpPortalPaint(html, keepScroll) {
   const card = document.getElementById('tfa-web-card'), ov = document.getElementById('tfa-web-overlay');
   const top = card.scrollTop;
-  card.className = 'tfa-web-card tp-webcard';
+  card.className = 'tfa-web-card tp-webcard' + (tp && tp.screen === 'portal-prompt' ? ' tp-small' : '');
   card.innerHTML = `<button class="tfa-web-close" onclick="tpPortalClose()">&times;</button>${html}`;
   card.scrollTop = keepScroll ? top : 0;
   ov.classList.add('show');
