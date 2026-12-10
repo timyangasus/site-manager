@@ -7766,10 +7766,6 @@ body.tp-portal .account-panel { right:calc(var(--tfa-dock-w,0px) + 12px); }
 #tfa-stage.mode-sm #tfa-ctrl { order:2; }   /* 說明欄固定在最右邊，手機（出現時）在它左邊 */
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
 body.tp-portal .topbar-btn[title="Account"] > img { border-radius:50%; }
-.tp-qr-steps { list-style:none; counter-reset:st; padding:0; margin:0 0 12px; }
-.tp-qr-steps li { counter-increment:st; display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; font-size:14px; color:#2b2e33; line-height:1.5; }
-.tp-qr-steps li::before { content:counter(st); flex:0 0 22px; height:22px; border-radius:50%; background:#e8f0fd; color:#2f6bdb; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:1px; }
-.tp-qr-steps small { display:block; color:#7a7e86; font-size:12.5px; margin-top:3px; }
 .tp-acc-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#e53935; margin-left:6px; vertical-align:2px; }
 /* Portal 的 Account 面板：三個連結排成一組清單（行距一致、有分隔線），不再擠在一起 */
 body.tp-portal .account-panel { padding:24px 20px 16px; }
@@ -8140,14 +8136,11 @@ const TP_SCREENS = {
       ${tp.qrShow ? `<div class="tp-qr">${tfaQrSvg(tp.pending)}</div>` : ''}
       <div style="text-align:center;margin-top:8px;"><button class="tfa-forgot" onclick="tpToggleQr()">${tp.qrShow ? '收起 QR Code' : '顯示 QR Code'}</button></div>`
       : `<div class="tfa-h">加入驗證器</div>
-      <ol class="tp-qr-steps">
-        <li><span>在手機打開驗證器 App，點「＋」→「掃描 QR 碼」，對準下方的 QR 碼。<small>也可以直接用手機相機掃描，會自動開啟驗證器。</small><small>還沒有驗證器？先在手機下載 Google Authenticator 或 Microsoft Authenticator。</small></span></li>
-        <li><span>加入後，驗證器會出現一組 6 位數，請回到這裡輸入。</span></li>
-      </ol>
-      <div class="tfa-banner info">QR 碼<b>只顯示這一次</b>，請在 10 分鐘內完成。</div>
+      <div class="tfa-p" style="margin-bottom:6px;">用手機相機掃描 QR 碼，會自動開啟驗證器。</div>
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
-      <div class="tfa-small" style="margin-top:10px;">掃不到？改用文字金鑰手動輸入：</div>
-      <div class="tp-key">${tpFmtKey(tp.pending)}</div>`}
+      <div class="tfa-small" style="text-align:center;margin:-4px 0 10px;">QR 碼只顯示這一次，10 分鐘內有效</div>
+      <div style="text-align:center;"><button class="tfa-forgot" style="font-size:14px;margin-bottom:6px;" onclick="tpToggleKey()">掃不到？輸入金鑰 ${tp.keyShow ? '▴' : '▾'}</button></div>
+      ${tp.keyShow ? `<div class="tp-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="flex:1;font-size:14px;">${tpFmtKey(tp.pending)}</span><button class="tfa-forgot" style="margin:0;padding:4px 6px;font-size:13px;" onclick="tpCopyKey()">複製</button></div>` : ''}`}
 `,
       footer: (app ? tpBtn('加入驗證器', 'tpAutoAdd()') : '')
             + tpBtn(app ? '我已加入，輸入 6 碼' : '下一步，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
@@ -8214,6 +8207,15 @@ const TP_SCREENS = {
       footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgSubmit()') });
   },
 
+  // 6_075 Portal：沒有驗證器 → 先下載（兩個 App，各附商店 QR 碼）
+  'portal-no-auth'() {
+    const row = (n, ic) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #eef0f3;"><span style="flex:none;display:flex;">${ic}</span><span style="flex:1;"><div style="font-weight:600;">${n}</div><div class="tfa-small" style="margin-top:2px;">用手機相機掃描，前往商店下載</div></span><span style="flex:none;width:76px;height:76px;border:1px solid #e3e6eb;border-radius:8px;padding:4px;background:#fff;">${tfaQrSvg('store:' + n)}</span></div>`;
+    return `<div class="tfa-app"><div class="tfa-body" style="padding-top:22px;">
+      <div class="tfa-h" style="margin-top:0;">先下載驗證器</div>
+      <div class="tfa-p" style="margin-bottom:10px;">在手機安裝任一款驗證器 App，再回來掃描 QR 碼。</div>
+      ${row('Google Authenticator', tpGIc)}${row('Microsoft Authenticator', tpMIc)}</div>
+      <div class="tfa-footer">${tpBtn('已安裝，回去掃描', "tpGo('qr')")}</div></div>`;
+  },
   // 6_074 Portal 進入時先問要不要開啟雙因（和 Router App 第一次進入的 sheet 相同）
   'portal-prompt'() {
     return `<div class="tfa-app"><div class="tfa-body" style="padding-top:22px;">
@@ -8391,10 +8393,11 @@ function tpShowSheet() {
   requestAnimationFrame(() => requestAnimationFrame(() => { const e = document.getElementById('tp-sheet'); if (e) e.classList.add('in'); }));
 }
 // 手機沒有驗證器：推薦下載（示範：按下載視為已安裝，回來再按「加入驗證器」）
+const tpGIc = `<svg width="44" height="44" viewBox="0 0 44 44"><rect x="0.6" y="0.6" width="42.8" height="42.8" rx="11" fill="#fff" stroke="#e3e6eb"/><circle cx="22" cy="22" r="10" fill="none" stroke="#4285f4" stroke-width="6" stroke-dasharray="15.7 47.1" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#ea4335" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-15.7" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#fbbc04" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-31.4" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#34a853" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-47.1" transform="rotate(-90 22 22)"/></svg>`;
+const tpMIc = `<svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="#0f6cbd"/><path d="M22 10l10 3.6v8.1c0 6.1-4.2 10.4-10 12.3-5.8-1.9-10-6.2-10-12.3v-8.1z" fill="#fff"/><path d="M17.6 22.2l3.2 3.2 5.8-6.2" stroke="#0f6cbd" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function tpNoAuthSheet() {
+  const gIc = tpGIc, mIc = tpMIc;
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
-  const gIc = `<svg width="44" height="44" viewBox="0 0 44 44"><rect x="0.6" y="0.6" width="42.8" height="42.8" rx="11" fill="#fff" stroke="#e3e6eb"/><circle cx="22" cy="22" r="10" fill="none" stroke="#4285f4" stroke-width="6" stroke-dasharray="15.7 47.1" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#ea4335" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-15.7" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#fbbc04" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-31.4" transform="rotate(-90 22 22)"/><circle cx="22" cy="22" r="10" fill="none" stroke="#34a853" stroke-width="6" stroke-dasharray="15.7 47.1" stroke-dashoffset="-47.1" transform="rotate(-90 22 22)"/></svg>`;
-  const mIc = `<svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="#0f6cbd"/><path d="M22 10l10 3.6v8.1c0 6.1-4.2 10.4-10 12.3-5.8-1.9-10-6.2-10-12.3v-8.1z" fill="#fff"/><path d="M17.6 22.2l3.2 3.2 5.8-6.2" stroke="#0f6cbd" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const store = (n, sub, ic) => `<button class="tfa-option" style="margin:0 0 8px;align-items:center;" onclick="tpInstallAuth('${n}')"><span style="flex:none;display:flex;">${ic}</span><span><div class="tfa-option-title">${n}</div><div class="tfa-option-desc">${sub}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
   sh.innerHTML = `<div class="tfa-dim" onclick="tpSheetClose()"></div><div class="tp-sheet" id="tp-sheet">
     <div class="tp-sheet-grab"></div>
@@ -8541,6 +8544,7 @@ function tpTypePw(id) {
 }
 function tpCopyKey() { try { navigator.clipboard && navigator.clipboard.writeText(tp.pending || ''); } catch (e) {} tpToast('已複製金鑰'); }
 function tpToggleQr() { tp.qrShow = !tp.qrShow; tpRepaint(); }
+function tpToggleKey() { tp.keyShow = !tp.keyShow; tpRepaint(); }
 function tpAcctResetSent() { tpToast('已寄出重設連結'); }
 function tpAfter(screen) {
   if (['en-reauth', 'rs-reauth', 'rc-reauth'].includes(screen)) tpTypePw('tp-re-pass');
@@ -8551,6 +8555,7 @@ function tpAfter(screen) {
     tp.connStep = 0;
     [700, 1500, 2300].forEach((ms, i) => tpLater(() => { if (tp.screen !== 'rs-connect') return; tp.connStep = i + 1; if (i === 2) tpGo('rs-form'); else tpRepaint(); }, ms));
   }
+  if (screen === 'qr' && tp.origin === 'portal' && !tp.qrAsked && !tp.noAsk) { tp.qrAsked = true; tpLater(tpAutoAdd, 700); }   // Portal 進 QR 頁：DEMO 判斷「手機有沒有驗證器」
   if (screen === 'rs-verify') tpRunVerify();
   if (screen === 'login-wait') tpLater(() => { if (tp.screen === 'login-wait') tpGo('login-bind'); }, 1800);
   if (screen === 'app-home') {
@@ -8646,7 +8651,7 @@ function tpMgSubmit() {
 }
 function tpDisableDone() { tpCond.tfaOn = false; tp.secret = ''; tp.authAdded = false; tpToast('已寄出關閉通知信'); tpGo('off-done'); }
 function tpGenPending() {
-  tp.qrShow = false;
+  tp.qrShow = false; tp.keyShow = false;
   tp.pending = tpMakeSecret(); tp.pendingAdded = false; tp.qrLeft = 600; tp.totpErr = '';
   if (tpQrTimer) clearInterval(tpQrTimer);
   tpQrTimer = setInterval(() => {
@@ -8834,6 +8839,7 @@ function tpChooseAuthApp(has) {
   tpAuthDecisionClose(); tpRecordAuthDecision(has);
   if (tp && TP_GET_SCREENS.includes(tp.screen)) { if (has) { tpSheetClose(); tpFetchCode(); } else tpNoAuthGetSheet(); return; }
   if (!tp || tp.screen !== 'qr') return;
+  if (tp.origin === 'portal') { if (!has) tpGo('portal-no-auth'); return; }   // Portal：有 → 停在 QR 頁用手機掃；沒有 → 先下載
   if (has) { tpSheetClose(); tpAddAuthRun(); } else tpNoAuthSheet();
 }
 function tpAddAuthRun() {
@@ -9219,7 +9225,8 @@ const TP_PAGES = [
   ['6_074', 'portal-prompt', 'Portal：進入時先問要不要開啟雙因驗證（立即設定／稍後再說）', () => tpJump({}, 'portal', () => tpGo('portal-prompt'))],
   ['6_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
   ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
-  ['6_071', 'qr@p', 'Portal：加入驗證器（步驟說明 + QR 碼，掃描時才出現右邊的手機）', () => { tpToQr(false, 'portal')(); }],
+  ['6_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時才出現右邊的手機）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tp.noAsk = true; tpGenPending(); tpGo('qr'); })],
+  ['6_075', 'portal-no-auth', 'Portal：沒有驗證器，先下載 Google／Microsoft Authenticator（附商店 QR 碼），裝完回 6_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
   ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
 TP_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：')[0], 'totp', act, 'tp:' + sig, desc));
