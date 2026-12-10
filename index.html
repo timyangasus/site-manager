@@ -7766,6 +7766,10 @@ body.tp-portal .account-panel { right:calc(var(--tfa-dock-w,0px) + 12px); }
 #tfa-stage.mode-sm #tfa-ctrl { order:2; }   /* 說明欄固定在最右邊，手機（出現時）在它左邊 */
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
 body.tp-portal .topbar-btn[title="Account"] > img { border-radius:50%; }
+.tp-qr-steps { list-style:none; counter-reset:st; padding:0; margin:0 0 12px; }
+.tp-qr-steps li { counter-increment:st; display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; font-size:14px; color:#2b2e33; line-height:1.5; }
+.tp-qr-steps li::before { content:counter(st); flex:0 0 22px; height:22px; border-radius:50%; background:#e8f0fd; color:#2f6bdb; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+.tp-qr-steps small { display:block; color:#7a7e86; font-size:12.5px; margin-top:3px; }
 .tp-acc-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#e53935; margin-left:6px; vertical-align:2px; }
 /* Portal 的 Account 面板：三個連結排成一組清單（行距一致、有分隔線），不再擠在一起 */
 body.tp-portal .account-panel { padding:24px 20px 16px; }
@@ -8135,15 +8139,18 @@ const TP_SCREENS = {
       <div class="tp-key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="flex:1;line-height:1.7;">${tpFmtKey(tp.pending).replace(/^((?:\S+ ){3}\S+) /, '$1<br>')}</span><button class="tfa-forgot" style="margin:0;padding:4px 6px;font-size:13px;" onclick="tpCopyKey()">複製</button></div>
       ${tp.qrShow ? `<div class="tp-qr">${tfaQrSvg(tp.pending)}</div>` : ''}
       <div style="text-align:center;margin-top:8px;"><button class="tfa-forgot" onclick="tpToggleQr()">${tp.qrShow ? '收起 QR Code' : '顯示 QR Code'}</button></div>`
-      : `<div class="tfa-h">用驗證器掃描 QR 碼</div>
-      <div class="tfa-p">請用手機上的驗證器 App 掃描。</div>
+      : `<div class="tfa-h">加入驗證器</div>
+      <ol class="tp-qr-steps">
+        <li><span>在手機打開驗證器 App，點「＋」→「掃描 QR 碼」，對準下方的 QR 碼。<small>也可以直接用手機相機掃描，會自動開啟驗證器。</small><small>還沒有驗證器？先在手機下載 Google Authenticator 或 Microsoft Authenticator。</small></span></li>
+        <li><span>加入後，驗證器會出現一組 6 位數，請回到這裡輸入。</span></li>
+      </ol>
       <div class="tfa-banner info">QR 碼<b>只顯示這一次</b>，請在 10 分鐘內完成。</div>
       <div class="tp-qr">${tfaQrSvg(tp.pending)}</div>
-      <div class="tp-key">${tpFmtKey(tp.pending)}</div>
-      <div class="tfa-small" style="margin-top:10px;">還沒有驗證器？先在手機下載 Google Authenticator 或 Microsoft Authenticator，再掃描。</div>`}
+      <div class="tfa-small" style="margin-top:10px;">掃不到？改用文字金鑰手動輸入：</div>
+      <div class="tp-key">${tpFmtKey(tp.pending)}</div>`}
 `,
       footer: (app ? tpBtn('加入驗證器', 'tpAutoAdd()') : '')
-            + tpBtn('我已加入，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
+            + tpBtn(app ? '我已加入，輸入 6 碼' : '下一步，輸入 6 碼', "tpGo('totp-confirm')", app ? 'secondary' : 'primary') });
   },
   'qr-expired'() {
     return tpPage({ left:'close', onLeft:"tpGo('sec-home')", body:`
@@ -9212,7 +9219,7 @@ const TP_PAGES = [
   ['6_074', 'portal-prompt', 'Portal：進入時先問要不要開啟雙因驗證（立即設定／稍後再說）', () => tpJump({}, 'portal', () => tpGo('portal-prompt'))],
   ['6_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
   ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
-  ['6_071', 'qr@p', 'Portal：QR 碼在網頁上，掃描時才出現右邊的手機（驗證器）', () => { tpToQr(false, 'portal')(); }],
+  ['6_071', 'qr@p', 'Portal：加入驗證器（步驟說明 + QR 碼，掃描時才出現右邊的手機）', () => { tpToQr(false, 'portal')(); }],
   ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
 TP_PAGES.forEach(([code, sig, desc, act]) => registerPage(code, desc.split('：')[0], 'totp', act, 'tp:' + sig, desc));
