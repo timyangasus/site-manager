@@ -9012,6 +9012,10 @@ const TP_PRESETS = [
   ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['D3', 'WAN IP 不一致（Portal）', 'portal', { tfaOn:true, result:'ip_mismatch' }, null, 'Portal：右上角 Account → 雙因驗證 → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['C4', '重設密碼，但未開啟雙因（Portal）', 'portal', {}, null, 'Portal：右上角 Account → 重設路由器管理員密碼'],
+  ['D5', '6 碼錯誤（code_invalid）（Portal）', 'portal', { tfaOn:true, result:'code_invalid' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
+  ['D6', '被鎖定（locked）（Portal）', 'portal', { tfaOn:true, result:'locked' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
+  ['D7', '雲端逾時（不寫入）（Portal）', 'portal', { tfaOn:true, result:'timeout' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
   ['D4', '雲端逾時（不寫入）', 'app', { tfaOn:true, result:'timeout' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['E', '拿不到驗證碼→重新開啟', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？'],
   ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？ → 關閉雙因驗證'],
@@ -9032,6 +9036,7 @@ function tpApplyPreset(i) {
 // ── 異常情境：從首頁自動跑到分岔點停下來 ──────────────────────────────────────
 const TP_FORK_SHORT = {
   C3:'分岔：沒開雙因就點重設', D1:'分岔：驗證器 6 碼打錯', D2:'分岔：6 碼錯太多次', D3:'分岔：Portal 網路位置不一致',
+  C4:'分岔：沒開雙因就點重設', D5:'分岔：驗證器 6 碼打錯', D6:'分岔：6 碼錯太多次', D7:'分岔：雲端沒有回應',
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
 };
 const TP_FORK_LONG = {
@@ -9039,6 +9044,10 @@ const TP_FORK_LONG = {
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
   D3:'從 Portal 重設時，雲端會比對網路位置；和路由器所在的網路不一致就會被擋。',
+  C4:'帳號還沒開啟雙因驗證，就從右上角 Account 點「重設路由器管理員密碼」，會被擋在這裡。',
+  D5:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
+  D6:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
+  D7:'雲端沒有回應（逾時），所以沒人能確認 6 碼對不對。路由器的密碼不會被改動，可以再試一次。',
   D4:'雲端沒有回應（逾時），所以沒人能確認 6 碼對不對。路由器的密碼不會被改動，可以再試一次。',
   E:'在「管理驗證器」點「拿不到驗證碼？」就進到這裡。選「重新開啟」：驗證信箱後換發新驗證器。',
   E2:'同 E，在這裡改選「關閉雙因驗證」：驗證信箱後直接關閉。',
@@ -9110,11 +9119,12 @@ function tpPlaySteps(key) {
     { cap:'點帳號列', tap:`c:[onclick*="tpGo('app-account')"]`, until:tpOn('app-account') },
     { cap:'點 Two-step verification', tap:`c:[onclick*="tpGo('sec-home')"]`, until:tpOn('sec-home') },
   ] : [
+    ...(tpCond.tfaOn ? [] : [{ cap:'先關掉進入時的提示（稍後再說）', tap:'t:稍後再說', optional:true, pre:1400 }]),
     { cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') },
     { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn('sec-home') },
   ];
   // 重設密碼：Portal 的入口在 Account 面板（「重設路由器管理員密碼」），不是雙因驗證頁
-  const preR = app ? pre : [pre[0]];
+  const preR = app ? pre : pre.slice(0, -1);
   const reauth = (next, scr) => app ? [
     { cap:'重新登入：以 ' + tpProvName() + ' 繼續', tap:'c:.tfa-btn-primary', until:tpOn('login-provider') },
     { cap:'選擇帳號', tap:'c:[onclick*="tpProviderGo()"]', until:tpOn(next) },
@@ -9137,6 +9147,10 @@ function tpPlaySteps(key) {
     D2: [...preR, ...reset('wrong')],
     D3: [...preR, ...reset('right')],
     D4: [...preR, ...reset('right')],
+    C4: [...preR, { cap:'點「重設路由器管理員密碼」', tap:'.tp-account-link2', until:tpOn('rs-need-2fa') }],
+    D5: [...preR, ...reset('wrong')],
+    D6: [...preR, ...reset('wrong')],
+    D7: [...preR, ...reset('right')],
     E:  [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
     F:  [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-code'),
          { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
@@ -9146,7 +9160,7 @@ function tpPlaySteps(key) {
   return plays[key];
 }
 const TP_FORK_TARGET = {
-  C3:'.tfa-h', D1:'.tfa-h', D2:'.tfa-h', D3:'.tfa-h', D4:'.tfa-h',
+  C3:'.tfa-h', D1:'.tfa-h', D2:'.tfa-h', D3:'.tfa-h', D4:'.tfa-h', C4:'.tfa-h', D5:'.tfa-h', D6:'.tfa-h', D7:'.tfa-h',
   E:() => document.querySelectorAll('#tfa-content .tfa-option')[0], E2:() => document.querySelectorAll('#tfa-content .tfa-option')[1],
   F:'#tp-code-err',
 };
@@ -9220,7 +9234,7 @@ function tpRenderControls() {
       const abn = list.filter(([p]) => TP_FORK_SHORT[p[0]]);
       return `<div class="tp-tabs"><button class="${tpTab === 'portal' ? 'on' : ''}" onclick="tpSetTab('portal')">Portal</button><button class="${tpTab === 'app' ? 'on' : ''}" onclick="tpSetTab('app')">Router App</button></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">其他異常（6 碼打錯、被鎖定、逾時、拿不到驗證碼）流程與 Router App 相同，Portal 版自動示範尚未製作。</div>' : ''}</div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">「拿不到驗證碼」與「信箱驗證碼打錯」的 Portal 版自動示範尚未製作，流程與 Router App 相同。</div>' : ''}</div>
     ${cur && cur[5] ? `<div class="tfa-c-note" style="margin-top:8px;">路徑：${cur[5]}</div>` : ''}`;
     })()}
     <div class="tfa-c-sec"><details><summary>進階條件</summary>
