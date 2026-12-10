@@ -3994,6 +3994,7 @@ body {
   <div class="account-email">asus123@gmail.com</div>
   <a class="account-change-email" href="#" onclick="closeAccountPanel(); goToAccountSettings(); return false;">帳號設定</a>
   <a class="account-change-email tp-account-link" href="#" onclick="tpOpenFromAccount(); return false;">雙因驗證</a>
+  <a class="account-change-email tp-account-link2" href="#" onclick="tpRsFromAccount(); return false;">重設路由器管理員密碼</a>
   <button class="account-logout-btn">Logout</button>
   <div class="account-footer">
     <div class="account-lang"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#888" stroke-width="1.5"/><path d="M12 3c-2.5 3-4 5.8-4 9s1.5 6 4 9M12 3c2.5 3 4 5.8 4 9s-1.5 6-4 9M3 12h18" stroke="#888" stroke-width="1.5"/></svg> Global / English</div>
@@ -7750,9 +7751,9 @@ window.addEventListener('resize', tfaLayout);
 #tfa-web-card.tp-webcard .tfa-footer { position:static; background:none; padding-bottom:18px; }
 #tfa-web-card.tp-webcard .tfa-h { margin-top:4px; }
 #tfa-web-card.tp-webcard .tfa-web-close { z-index:2; }
-.tp-account-link { display:none; }
-body.tp-portal .tp-account-link { display:block; }
-body.tp-portal .account-change-email:not(.tp-account-link) { margin-bottom:6px; }
+.tp-account-link, .tp-account-link2 { display:none; }
+body.tp-portal .tp-account-link, body.tp-portal .tp-account-link2 { display:block; }
+body.tp-portal .account-change-email:not(.tp-account-link2) { margin-bottom:6px; }
 /* 底部 sheet */
 .tp-sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:28px 28px 0 0; padding:10px 22px 36px; box-shadow:0 -10px 40px rgba(0,0,0,.18); transform:translateY(105%); transition:transform .32s cubic-bezier(.2,.8,.2,1); }
 .tp-sheet.in { transform:translateY(0); }
@@ -7966,6 +7967,7 @@ const TP_SCREENS = {
           <div style="font-size:22px;color:#3a3d42;">tim yang</div><div style="font-size:16px;color:#6c6f75;">${tpCond.hasEmail ? TP_EMAIL : '尚未綁定 Email'}</div>
         </div>
         <button class="tfa-option tp-sec-row${tpCond.tfaOn ? ' tp-sec-on' : ''}" style="${tpCond.tfaOn ? '' : 'outline:2px dashed #e0861b;outline-offset:2px;'}" onclick="tpGo('sec-home')"><span class="tp-sec-tile">${tpCond.tfaOn ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.8-7 9-4.1-1.2-7-4.8-7-9V6l7-3z" stroke="#1e8a46" stroke-width="1.8" stroke-linejoin="round" fill="#fff"/><path d="M8.7 12.2l2.3 2.3 4.4-4.6" stroke="#1e8a46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : tfaI.key}</span><span><div class="tfa-option-title">Two-step verification</div>${tpCond.tfaOn ? '<span class="tp-sec-pill">已開啟</span>' : '<div class="tfa-option-desc">未開啟 · 建議開啟，忘記路由器密碼時可自行重設</div>'}</span><span class="tfa-option-chev">${tpCond.tfaOn ? '' : '<i class="tp-dot" style="position:static;display:inline-block;margin-right:6px;"></i>'}${tfaI.chev}</span></button>
+        <button class="tfa-option tp-sec-row" onclick="tpRsStart()"><span class="tp-sec-tile">${tfaI.wifi}</span><span><div class="tfa-option-title">重設路由器管理員密碼</div><div class="tfa-option-desc">忘記路由器密碼時使用</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>
       </div>
       <div class="tfa-footer"><button class="tfa-btn tfa-btn-primary" onclick="tpToast('示範：登出')">Logout account</button><button class="tfa-btn tfa-btn-text" onclick="tpToast('示範：刪除帳號')">Delete account</button></div>
     </div>`;
@@ -8501,6 +8503,7 @@ function tpPortalClose() {
 }
 function tpExit() { if (tp.origin === 'portal') tpPortalClose(); else tpGo('app-account'); }
 function tpOpenFromAccount() { closeAccountPanel(); tpGo('sec-home'); }
+function tpRsFromAccount() { closeAccountPanel(); tpRsStart(); }
 // 同一個畫面重畫（步驟動畫用），不重置計時器
 function tpRepaint() {
   const html = TP_SCREENS[tp.screen]();
@@ -9118,7 +9121,7 @@ const TP_PAGES = [
   ['6_009', 'login-bind', 'Account Binding：把路由器綁到這個帳號（Accept／Later）', () => tpJump({ loggedIn:false, hasEmail:false }, 'app', () => { tp.loginProv = 'apple'; tpGo('login-bind'); })],
   ['6_005', 'app-home', 'Router App 首頁（照截圖重刻、即時流量動態）；第一次進入時底部 sheet 彈出「開啟雙因驗證」', null],
   ['6_006', 'app-drawer', 'Router App 側邊欄：最上面的帳號列進入帳號頁（未開啟時有紅點）', () => tpJump({}, 'app', () => tpGo('app-drawer'))],
-  ['6_007', 'app-account', 'Router App 帳號頁（Account Management）：雙因驗證放在名片下方', () => tpJump({}, 'app', () => tpGo('app-account'))],
+  ['6_007', 'app-account', 'Router App 帳號頁（Account Management）：雙因驗證與「重設路由器管理員密碼」放在名片下方', () => tpJump({}, 'app', () => tpGo('app-account'))],
   ['6_010', 'sec-home', '雙因驗證頁：狀態與開啟／管理入口（Router App 與 Portal 共用）', () => tpJump({}, 'app', () => tpGo('sec-home'))],
   ['6_011', 'en-reauth', '開啟雙因：當下重新登入 ASUS 帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
   ['6_012', 'en-already', '已開啟雙因：不能重複開啟，改走換發', () => tpJump({ tfaOn:true }, 'app', () => tpGo('en-already'))],
