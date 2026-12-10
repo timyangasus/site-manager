@@ -9019,6 +9019,9 @@ const TP_PRESETS = [
   ['D4', '雲端逾時（不寫入）', 'app', { tfaOn:true, result:'timeout' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['E', '拿不到驗證碼→重新開啟', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？'],
   ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？ → 關閉雙因驗證'],
+  ['E3', '拿不到驗證碼→重新開啟（Portal）', 'portal', { tfaOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 管理驗證器 → 拿不到驗證碼？'],
+  ['E4', '拿不到驗證碼→關閉（Portal）', 'portal', { tfaOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 管理驗證器 → 拿不到驗證碼？ → 關閉雙因驗證'],
+  ['F2', '信箱驗證碼錯誤（Portal）', 'portal', {}, () => { tp.demoWrongCode = true; }, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
   ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; }, TP_PATH_APP + ' → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
 ];
 let tpActivePreset = 'A2';
@@ -9030,13 +9033,14 @@ function tpApplyPreset(i) {
   tpCond = Object.assign({}, TP_COND_DEFAULT, cond);
   tpStart(origin);
   if (after) after();
-  if (origin === 'portal' && !tpCond.tfaOn && !after) tpLater(() => { if (tp && tp.screen === 'portal-idle') tpGo('portal-prompt'); }, 800);   // 進入 Portal 先問要不要開啟雙因
+  if (origin === 'portal' && !tpCond.tfaOn) tpLater(() => { if (tp && tp.screen === 'portal-idle') tpGo('portal-prompt'); }, 800);   // 進入 Portal 先問要不要開啟雙因
   tpPlayStart(key);
 }
 // ── 異常情境：從首頁自動跑到分岔點停下來 ──────────────────────────────────────
 const TP_FORK_SHORT = {
   C3:'分岔：沒開雙因就點重設', D1:'分岔：驗證器 6 碼打錯', D2:'分岔：6 碼錯太多次', D3:'分岔：Portal 網路位置不一致',
   C4:'分岔：沒開雙因就點重設', D5:'分岔：驗證器 6 碼打錯', D6:'分岔：6 碼錯太多次', D7:'分岔：雲端沒有回應',
+  E3:'分岔：點「拿不到驗證碼？」', E4:'分岔：同 E3，選「關閉」', F2:'分岔：信箱驗證碼打錯',
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
 };
 const TP_FORK_LONG = {
@@ -9044,6 +9048,9 @@ const TP_FORK_LONG = {
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
   D3:'從 Portal 重設時，雲端會比對網路位置；和路由器所在的網路不一致就會被擋。',
+  E3:'在「管理驗證器」點「拿不到驗證碼？」就進到這裡。選「重新開啟」：驗證信箱後換發新驗證器。',
+  E4:'同 E3，在這裡改選「關閉雙因驗證」：驗證信箱後直接關閉。',
+  F2:'信箱驗證碼輸入錯誤，會顯示錯誤並可再試；錯太多次要重新寄送。',
   C4:'帳號還沒開啟雙因驗證，就從右上角 Account 點「重設路由器管理員密碼」，會被擋在這裡。',
   D5:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D6:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
@@ -9151,12 +9158,16 @@ function tpPlaySteps(key) {
     D5: [...preR, ...reset('wrong')],
     D6: [...preR, ...reset('wrong')],
     D7: [...preR, ...reset('right')],
+    E3: [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
+    F2: [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-code'),
+         { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
+         { cap:'點「驗證」', tap:'t:驗證', until:() => tp.codeErr, post:300 }],
     E:  [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
     F:  [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-code'),
          { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
          { cap:'點「驗證」', tap:'t:驗證', until:() => tp.codeErr, post:300 }],
   };
-  plays.E2 = plays.E;
+  plays.E2 = plays.E; plays.E4 = plays.E3;
   return plays[key];
 }
 const TP_FORK_TARGET = {
@@ -9234,7 +9245,7 @@ function tpRenderControls() {
       const abn = list.filter(([p]) => TP_FORK_SHORT[p[0]]);
       return `<div class="tp-tabs"><button class="${tpTab === 'portal' ? 'on' : ''}" onclick="tpSetTab('portal')">Portal</button><button class="${tpTab === 'app' ? 'on' : ''}" onclick="tpSetTab('app')">Router App</button></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">「拿不到驗證碼」與「信箱驗證碼打錯」的 Portal 版自動示範尚未製作，流程與 Router App 相同。</div>' : ''}</div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">社群登入（Apple／Google／Facebook）只在 Router App；Portal 僅限 ASUS VIP 帳號，一定有 Email，直接寄驗證信，不需要先綁定。</div>' : ''}</div>
     ${cur && cur[5] ? `<div class="tfa-c-note" style="margin-top:8px;">路徑：${cur[5]}</div>` : ''}`;
     })()}
     <div class="tfa-c-sec"><details><summary>進階條件</summary>
