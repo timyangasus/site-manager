@@ -8100,7 +8100,7 @@ const TP_SCREENS = {
            : `<div class="tfa-banner info">尚未開啟</div>`}
       <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定'}</div></div>`,
       footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
-            + tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text') });
+            + (tp.origin === 'portal' ? '' : tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text')) });   // Portal 的入口在右上角 Account 面板，這裡不重複
   },
   // 6_057 忘記 ASUS 帳號密碼
   'acct-forgot'() {
