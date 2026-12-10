@@ -7308,6 +7308,10 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tfa-c-btn b { color:#ffb454; font-weight:600; margin-right:3px; }
 .tfa-c-btn.wide { grid-column:1 / -1; }
 .tfa-c-events { display:flex; flex-direction:column; gap:5px; }
+.tp-tabs { display:flex; gap:4px; margin:2px 0 4px; background:#161b22; border:1px solid #30363d; border-radius:7px; padding:3px; }
+.tp-tabs button { flex:1; background:none; border:none; color:#8b949e; font:inherit; font-size:11.5px; padding:6px 4px; border-radius:5px; cursor:pointer; }
+.tp-tabs button small { color:#ffb454; font-size:9px; margin-left:4px; }
+.tp-tabs button.on { background:#21262d; color:#7ee787; font-weight:600; }
 .tfa-c-note { color:#8b949e; font-size:10px; }
 .tfa-c-code { color:#7ee787; font-size:15px; letter-spacing:3px; }
 .tfa-c-check { display:flex; align-items:center; gap:6px; color:#8b949e; cursor:pointer; }
@@ -9005,10 +9009,12 @@ const TP_PRESETS = [
   ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？ → 關閉雙因驗證'],
   ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; }, TP_PATH_APP + ' → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
 ];
-let tpActivePreset = 'A';
+let tpActivePreset = 'A2';
+let tpTab = 'portal';   // 測試控制欄的分頁：Portal（優先）／Router App
+function tpSetTab(t) { tpTab = t; tpRenderControls(); }
 function tpApplyPreset(i) {
   const [key, , origin, cond, after] = TP_PRESETS[i];
-  tpActivePreset = key;
+  tpActivePreset = key; tpTab = origin;
   tpCond = Object.assign({}, TP_COND_DEFAULT, cond);
   tpStart(origin);
   if (after) after();
@@ -9197,10 +9203,12 @@ function tpRenderControls() {
     ${tpPlayCard()}
     ${(() => {
       const pb = (p, i) => `<button class="tfa-c-btn wide${tpActivePreset === p[0] ? ' on' : ''}" onclick="tpApplyPreset(${i})"><b>${p[0]}</b>${TP_FORK_SHORT[p[0]] ? TP_FORK_SHORT[p[0]].replace(/^分岔：/, '') : p[1]}</button>`;
-      const list = TP_PRESETS.map((p, i) => [p, i]);
+      const list = TP_PRESETS.map((p, i) => [p, i]).filter(([p]) => p[2] === tpTab);
       const cur = TP_PRESETS.find(p => p[0] === tpActivePreset);
-      return `<div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${list.filter(([p]) => TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
+      const abn = list.filter(([p]) => TP_FORK_SHORT[p[0]]);
+      return `<div class="tp-tabs"><button class="${tpTab === 'portal' ? 'on' : ''}" onclick="tpSetTab('portal')">Portal<small>優先</small></button><button class="${tpTab === 'app' ? 'on' : ''}" onclick="tpSetTab('app')">Router App</button></div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">其他異常（6 碼打錯、被鎖定、逾時、拿不到驗證碼）流程與 Router App 相同，Portal 版自動示範尚未製作。</div>' : ''}</div>
     ${cur && cur[5] ? `<div class="tfa-c-note" style="margin-top:8px;">路徑：${cur[5]}</div>` : ''}`;
     })()}
     <div class="tfa-c-sec"><details><summary>進階條件</summary>
@@ -9228,7 +9236,7 @@ function tpRenderControls() {
 }
 
 registerFlow('totp', '6_TOTP',
-  function () { tpActivePreset = 'A'; tpCond = Object.assign({}, TP_COND_DEFAULT); tpStart('app'); },
+  function () { tpApplyPreset(TP_PRESETS.findIndex(p => p[0] === 'A2')); },   // 預設從 Portal 開始（優先）
   function () {
     if (!tp) return;
     tpTeardown();
@@ -9239,7 +9247,7 @@ registerFlow('totp', '6_TOTP',
 );
 
 // ── 頁碼（6_xxx） ───────────────────────────────────────────────────────────
-function tpJump(cond, origin, fn) { tpActivePreset = ''; tpCond = Object.assign({}, TP_COND_DEFAULT, cond || {}); tpStart(origin || 'app'); if (fn) fn(); }
+function tpJump(cond, origin, fn) { tpActivePreset = ''; tpTab = origin || 'app'; tpCond = Object.assign({}, TP_COND_DEFAULT, cond || {}); tpStart(origin || 'app'); if (fn) fn(); }
 const tpToQr = (rc, origin) => () => tpJump({ tfaOn:rc }, origin, () => { tp.flow = rc ? 'recover' : 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); });
 const TP_PAGES = [
   ['6_001', 'drawer-guest', '未登入的側邊欄：Not logged in／Login（登入後才有帳號與雙因驗證入口）', () => tpJump({ loggedIn:false, hasEmail:false }, 'app', () => tpGo('app-drawer'))],
