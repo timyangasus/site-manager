@@ -7766,6 +7766,29 @@ body.tp-portal .account-panel { right:calc(var(--tfa-dock-w,0px) + 12px); }
 #tfa-stage.mode-sm #tfa-ctrl { order:2; }   /* 說明欄固定在最右邊，手機（出現時）在它左邊 */
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
 body.tp-portal .topbar-btn[title="Account"] > img { border-radius:50%; }
+/* Portal：手機出場、相機掃 QR、開啟驗證器的示範動畫 */
+@keyframes tp-phone-in { from { opacity:0; transform:translateX(70px); } to { opacity:1; transform:none; } }
+#tfa-stage.mode-sm.phone-on #tfa-phone-wrap { animation:tp-phone-in .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes tp-cam-zoom { from { transform:translate(-50%,-50%) scale(.5); } to { transform:translate(-50%,-50%) scale(1); } }
+@keyframes tp-scan { 0% { top:6%; } 50% { top:92%; } 100% { top:6%; } }
+@keyframes tp-launch { from { transform:scale(.9); opacity:.4; border-radius:34px; } to { transform:none; opacity:1; } }
+@keyframes tp-fade-in { from { opacity:0; } to { opacity:1; } }
+.tp-sheet-full.tp-cam { background:radial-gradient(circle at 50% 40%, #2a2d33, #0a0a0c 70%); animation:tp-fade-in .3s; }
+.tp-cam-top { position:absolute; top:62px; left:0; right:0; text-align:center; color:#ffd60a; font-size:14px; font-weight:600; letter-spacing:.5px; }
+.tp-cam-screen { position:absolute; left:50%; top:44%; width:200px; height:200px; padding:12px; background:#fff; border-radius:12px; box-sizing:border-box; transform:translate(-50%,-50%) scale(.5); animation:tp-cam-zoom 1.5s ease-out forwards; box-shadow:0 0 40px rgba(255,255,255,.12); }
+.tp-cam-frame { position:absolute; left:50%; top:44%; width:250px; height:250px; transform:translate(-50%,-50%); }
+.tp-cam-frame i { position:absolute; width:34px; height:34px; border:3.5px solid #fff; transition:border-color .25s; }
+.tp-cam-frame i:nth-child(1) { left:0; top:0; border-right:0; border-bottom:0; border-top-left-radius:10px; }
+.tp-cam-frame i:nth-child(2) { right:0; top:0; border-left:0; border-bottom:0; border-top-right-radius:10px; }
+.tp-cam-frame i:nth-child(3) { left:0; bottom:0; border-right:0; border-top:0; border-bottom-left-radius:10px; }
+.tp-cam-frame i:nth-child(4) { right:0; bottom:0; border-left:0; border-top:0; border-bottom-right-radius:10px; }
+.tp-cam-line { position:absolute; left:6%; right:6%; height:2px; background:#34c759; box-shadow:0 0 10px #34c759; animation:tp-scan 1.6s ease-in-out infinite; }
+.tp-cam.found .tp-cam-frame i { border-color:#ffd60a; }
+.tp-cam.found .tp-cam-line { display:none; }
+.tp-cam-chip { position:absolute; left:50%; bottom:150px; transform:translate(-50%,14px); opacity:0; transition:all .35s; background:#ffd60a; color:#1c1c1e; border-radius:22px; padding:9px 18px; font-size:15px; font-weight:600; white-space:nowrap; text-align:center; }
+.tp-cam-chip small { display:block; font-size:11px; font-weight:400; opacity:.7; }
+.tp-cam.found .tp-cam-chip { opacity:1; transform:translate(-50%,0); }
+.ma.launch { animation:tp-launch .5s ease-out; }
 .tp-acc-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#e53935; margin-left:6px; vertical-align:2px; }
 /* Portal 的 Account 面板：三個連結排成一組清單（行距一致、有分隔線），不再擠在一起 */
 body.tp-portal .account-panel { padding:24px 20px 16px; }
@@ -8839,8 +8862,42 @@ function tpChooseAuthApp(has) {
   tpAuthDecisionClose(); tpRecordAuthDecision(has);
   if (tp && TP_GET_SCREENS.includes(tp.screen)) { if (has) { tpSheetClose(); tpFetchCode(); } else tpNoAuthGetSheet(); return; }
   if (!tp || tp.screen !== 'qr') return;
-  if (tp.origin === 'portal') { if (!has) tpGo('portal-no-auth'); return; }   // Portal：有 → 停在 QR 頁用手機掃；沒有 → 先下載
+  if (tp.origin === 'portal') { if (has) tpPortalScanRun(); else tpGo('portal-no-auth'); return; }   // Portal：有 → 停在 QR 頁用手機掃；沒有 → 先下載
   if (has) { tpSheetClose(); tpAddAuthRun(); } else tpNoAuthSheet();
+}
+// Portal：選「有驗證器」→ 手機用相機掃 QR → 偵測到 → 開啟驗證器（加入 ASUS）→ Portal 自動帶入 6 碼
+function tpPortalScanRun() {
+  const run = ++tpAutoId, live = () => run === tpAutoId && tp && tp.origin === 'portal';
+  const sh = document.getElementById('tfa-sheet'); if (!sh) return;
+  tp.autoTap = false;
+  sh.innerHTML = `<div class="tp-sheet-full tp-cam" id="tp-cam"><div class="tp-cam-top">相機</div>
+    <div class="tp-cam-screen">${tfaQrSvg(tp.pending)}</div>
+    <div class="tp-cam-frame"><i></i><i></i><i></i><i></i><b class="tp-cam-line"></b></div>
+    <div class="tp-cam-chip">開啟「Authenticator」<small>otpauth://totp/ASUS…</small></div></div>`;
+  sh.classList.add('show');
+  tpLater(() => { if (!live() || tp.screen !== 'qr') return; const c = document.getElementById('tp-cam'); if (c) c.classList.add('found'); }, 1900);
+  tpLater(() => {
+    if (!live() || tp.screen !== 'qr') return;
+    sh.classList.remove('show'); sh.innerHTML = '';
+    tpAddAuth(true); tpRenderPhone();
+    const ma = document.querySelector('#tfa-content .ma'); if (ma) ma.classList.add('launch');
+    tpRenderControls();
+  }, 3000);
+  tpLater(() => { if (!live() || tp.screen !== 'qr') return; tp.autoTap = tp.pending; tpRenderPhone(); }, 4200);
+  tpLater(() => {
+    if (!live() || tp.screen !== 'qr') return;
+    const code = tpCurrent(tp.pending); tp.autoTap = false;
+    tpGo('totp-confirm');
+    const typeAt = i => {
+      if (run !== tpAutoId || tp.screen !== 'totp-confirm') return;
+      const el = document.getElementById('tp-code-input');
+      if (!el || el.dataset.touched) return;
+      if (i > 6) return tpLater(() => { if (run === tpAutoId && tp.screen === 'totp-confirm') tpConfirmSubmit(); }, 900);
+      el.value = code.slice(0, i); tpCodeInput(el);
+      tpLater(() => typeAt(i + 1), 280);
+    };
+    tpLater(() => typeAt(1), 900);
+  }, 5600);
 }
 function tpAddAuthRun() {
   const run = ++tpAutoId;
@@ -9225,7 +9282,7 @@ const TP_PAGES = [
   ['6_074', 'portal-prompt', 'Portal：進入時先問要不要開啟雙因驗證（立即設定／稍後再說）', () => tpJump({}, 'portal', () => tpGo('portal-prompt'))],
   ['6_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
   ['6_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
-  ['6_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時才出現右邊的手機）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tp.noAsk = true; tpGenPending(); tpGo('qr'); })],
+  ['6_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tp.noAsk = true; tpGenPending(); tpGo('qr'); })],
   ['6_075', 'portal-no-auth', 'Portal：沒有驗證器，先下載 Google／Microsoft Authenticator（附商店 QR 碼），裝完回 6_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
   ['6_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
