@@ -9038,8 +9038,7 @@ async function tpPlayRun(key, tok) {
   }
   tpPlay.state = 'done';
   tpRenderControls();
-  setTimeout(tpGhostHide, 500);
-  tpPlayBubble(TP_FORK_LONG[key], TP_FORK_TARGET[key]);
+  setTimeout(tpGhostHide, 500);   // 分岔點說明只放在左側面板，不在產品畫面上加框或泡泡
 }
 function tpPlayCard() {
   const P = tpPlay; if (!P) return '';
