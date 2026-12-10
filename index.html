@@ -7377,6 +7377,12 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tp-ok-ic { position:relative; display:inline-flex; }
 .tp-ok-ic > i { position:absolute; right:-7px; bottom:-6px; display:flex; background:#fff; border-radius:50%; padding:1.5px; }
 .tp-sec-row { align-items:center !important; }
+.tp-codecard { background:#f5f7fa; border-radius:16px; padding:14px 14px 6px; margin-top:14px; }
+.tp-codecard .tfa-field-label { margin-top:0; }
+.tp-codecard .tfa-code-boxes div { background:#fff; }
+.tp-getcode { display:flex; flex-direction:column; align-items:center; gap:22px; margin:6px 0 10px; }
+.tp-getcode-btn { display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 22px; border-radius:21px; border:1.5px solid #2f6bdb; background:#fff; color:#2f6bdb; font:600 15px/1 inherit; font-family:inherit; cursor:pointer; }
+.tp-getcode-link { color:#6c6f75 !important; font-size:14px !important; margin:0 !important; }
 .tp-sec-tile { position:relative; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex:none; background:#e8f0fd; }
 .tp-sec-on { background:linear-gradient(135deg,#f1faf4,#fff 70%) !important; border-color:#bfe3ca !important; }
 .tp-sec-on .tp-sec-tile { background:#d9f0e1; }
@@ -7924,8 +7930,8 @@ function tpCodeBox(id, err) {
 }
 // 要輸入「驗證器 6 碼」的畫面：6 格下面放「取得驗證碼」，再下面是「拿不到驗證碼？」
 function tpGetCodeBlock() {
-  return `<button class="tfa-btn tfa-btn-secondary" style="margin-top:12px;" onclick="tpGetCode()">取得驗證碼</button>
-      <div style="text-align:center;margin-top:2px;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
+  return `<div class="tp-getcode"><button class="tp-getcode-btn" onclick="tpGetCode()">${tfaI.phone.replace(/width="\d+" height="\d+"/, 'width="20" height="20"')}取得驗證碼</button>
+      <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
 }
 function tpCodeInput(el) {
   el.value = el.value.replace(/\D/g, '').slice(0, 6);
@@ -8169,10 +8175,12 @@ const TP_SCREENS = {
       <div class="tfa-h">確認是你本人</div>
       <div class="tfa-p">${tpSocial() ? '打開驗證器 App，輸入 ASUS 的 6 位數。' : '請輸入帳號密碼，並打開驗證器 App，輸入 ASUS 的 6 位數。'}</div>
       ${tpAccountConfirm('tp-mg-pass')}
-      <div class="tfa-field-label">驗證器 6 碼</div>
-      ${tpCodeBox('tp-code', tp.totpErr)}
-      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
-      ${tpGetCodeBlock()}`,
+      <div class="tp-codecard">
+        <div class="tfa-field-label">驗證器 6 碼</div>
+        ${tpCodeBox('tp-code', tp.totpErr)}
+        <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
+        ${tpGetCodeBlock()}
+      </div>`,
       footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgSubmit()') });
   },
 
@@ -8222,10 +8230,12 @@ const TP_SCREENS = {
       <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.rsPass)}
       <div class="tfa-field-label">再輸入一次</div>${tpPw('tp-rs-pass2', '再輸入一次', tp.rsPass2)}
       <div class="tfa-err" id="tp-rs-err">${tp.rsErr}</div>
-      <div class="tfa-field-label">驗證器 6 碼（打開驗證器 App 查看）</div>
-      ${tpCodeBox('tp-code', tp.totpErr)}
-      <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
-      ${tpGetCodeBlock()}`,
+      <div class="tp-codecard">
+        <div class="tfa-field-label">驗證器 6 碼（打開驗證器 App 查看）</div>
+        ${tpCodeBox('tp-code', tp.totpErr)}
+        <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
+        ${tpGetCodeBlock()}
+      </div>`,
       footer: tpBtn('重設密碼', 'tpRsSubmit()') });
   },
   'rs-verify'() {
