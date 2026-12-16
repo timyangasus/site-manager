@@ -7984,9 +7984,11 @@ function tpCodeBox(id, err) {
 }
 // 要輸入「驗證器 6 碼」的畫面：6 格下面放「取得驗證碼」，再下面是「拿不到驗證碼？」
 function tpGetCodeBlock() {
-  return `<div class="tp-getcode"><button class="tp-getcode-btn" onclick="tpGetCode()">取得驗證碼</button>
+  const hint = tp.origin === 'portal' && tp.codePhone ? tpPhoneHintHtml() : '';
+  return `<div class="tp-getcode">${hint}<button class="tp-getcode-btn" onclick="tpGetCode()">取得驗證碼</button>
       <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
 }
+function tpPhoneHintHtml() { return '<div class="tfa-banner info" id="tp-phone-hint" style="margin:0 0 10px;">請在手機上開啟驗證器 App，找到「ASUS」那一列的 6 碼。</div>'; }
 function tpCodeInput(el) {
   el.value = el.value.replace(/\D/g, '').slice(0, 6);
   const boxes = el.parentElement.querySelectorAll('.tfa-code-boxes div');
@@ -8487,7 +8489,7 @@ const TP_PHONE_SCREENS = ['qr', 'totp-confirm', 'mg-verify', 'rs-form'];   // Po
 function tpPhoneVis() {
   const st = document.getElementById('tfa-stage'); if (!st) return;
   // QR 頁：先選「有驗證器」手機才出現（tp.qrPhone），不然手機一開就是驗證器畫面，還要掃什麼
-  st.classList.toggle('phone-on', !!(tp && tp.origin === 'portal' && TP_PHONE_SCREENS.includes(tp.screen) && (tp.screen !== 'qr' || tp.qrPhone)));
+  st.classList.toggle('phone-on', !!(tp && tp.origin === 'portal' && TP_PHONE_SCREENS.includes(tp.screen) && (tp.screen === 'qr' ? tp.qrPhone : ['mg-verify', 'rs-form'].includes(tp.screen) ? tp.codePhone : true)));
   tfaLayout();
 }
 function tpSyncAccountLink() {
@@ -8553,7 +8555,7 @@ function tpSig(screen) {
 function tpGo(screen) {
   tpPlayClearBubble(); tpAuthDecisionClose();
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
-  if (tp.screen && tp.screen !== screen) tp.screenFrom = tp.screen;
+  if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; }   // Portal：6 碼頁要按「取得驗證碼」手機才出現
   tp.screen = screen;
   if (!['totp-confirm', 'mg-verify', 'rs-form'].includes(screen)) tp.totpErr = '';
   tpCloseAuth(true);
@@ -8871,7 +8873,15 @@ function tpRecordAuthDecision(has) {
 }
 // 要輸入驗證器 6 碼的畫面按「取得驗證碼」：Router App 先判斷手機上有沒有驗證器；Portal 直接看右邊的手機
 function tpGetCode() {
-  if (tp.origin === 'portal') return tpFetchCode();
+  if (tp.origin === 'portal') {   // Portal：按下去才提示開啟手機上的驗證器，手機這時才滑進來
+    if (tp.codePhone) return tpFetchCode();
+    tp.codePhone = true; tpPhoneVis();
+    const g = document.querySelector('#tfa-web-card .tp-getcode');
+    if (g && !document.getElementById('tp-phone-hint')) g.insertAdjacentHTML('afterbegin', tpPhoneHintHtml());
+    const scr = tp.screen;
+    tpLater(() => { if (tp.screen === scr) tpFetchCode(); }, 1400);
+    return;
+  }
   tpAutoAdd();
 }
 const TP_GET_SCREENS = ['mg-verify', 'rs-form'];
