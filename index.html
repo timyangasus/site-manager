@@ -7377,6 +7377,16 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tfa-warn { background:#fff6e5; border-radius:12px; padding:11px 13px; font-size:13px; color:#7a5200; margin-bottom:12px; }
 .tfa-banner { border-radius:12px; padding:10px 13px; font-size:13.5px; margin:4px 0 12px; }
 .tfa-banner.ok { background:#e6f4ea; color:#1e6b34; }
+.tp-done { text-align:center; padding-top:26px; }
+.tp-done .tfa-hero { width:84px; height:84px; margin:6px auto 16px; animation:tp-done-pop .5s cubic-bezier(.2,1.4,.4,1); }
+.tp-done .tfa-hero svg { width:44px; height:44px; }
+.tp-done .tfa-h { font-size:23px; margin:0 0 8px; }
+.tp-done .tfa-p { max-width:290px; margin:0 auto 18px; line-height:1.6; }
+@keyframes tp-done-pop { from { transform:scale(.4); opacity:0; } to { transform:none; opacity:1; } }
+#tfa-web-card.tp-webcard .tp-done { padding-top:14px; }
+#tfa-web-card.tp-webcard .tp-done .tfa-hero { width:68px; height:68px; margin-bottom:12px; }
+#tfa-web-card.tp-webcard .tp-done .tfa-hero svg { width:36px; height:36px; }
+#tfa-web-card.tp-webcard .tp-done .tfa-h { font-size:20px; }
 .tp-ok-badge { display:flex; align-items:center; gap:10px; background:#e6f4ea; color:#1e6b34; border-radius:14px; padding:12px 14px; font-size:16px; font-weight:600; margin:4px 0 12px; }
 .tp-ok-ic { position:relative; display:inline-flex; }
 .tp-ok-ic > i { position:absolute; right:-7px; bottom:-6px; display:flex; background:#fff; border-radius:50%; padding:1.5px; }
@@ -8248,13 +8258,12 @@ const TP_SCREENS = {
   done() {
     const rc = tp.flow !== 'enable';
     return tpPage({ left:'close', onLeft:'tpExit()', body:`
-      ${tpHero('check', 'green')}
-      <div class="tfa-h">${rc ? '已換發新的驗證器' : '雙因驗證已開啟'}</div>
-      <ul class="tfa-list">
-        ${!rc && tp.emailNew ? `<li><span class="tfa-num">✓</span><span>Email ${tpMaskedEmail()} 已綁定</span></li>` : ''}
-        <li><span class="tfa-num">✓</span><span>${rc ? '新密鑰已啟用，舊密鑰已作廢' : '密鑰已啟用'}</span></li>
-        <li><span class="tfa-num">✓</span><span>通知信已寄到 ${tpMaskedEmail()}</span></li>
-      </ul>`,
+      <div class="tp-done">
+        ${tpHero('check', 'green')}
+        <div class="tfa-h">${rc ? '已換發新的驗證器' : '雙因驗證已開啟'}</div>
+        <div class="tfa-p">${rc ? '舊的驗證器已失效，之後請用新的驗證器取得 6 碼。' : '之後忘記路由器管理員密碼，可以用驗證器上的 6 碼自行重設。'}</div>
+        ${!rc && tp.emailNew ? `<div class="tp-ok-badge" style="justify-content:center;font-size:14px;">${tpCheckIc(20)}Email ${tpMaskedEmail()} 已綁定</div>` : ''}
+      </div>`,
       footer: tpBtn('完成', 'tpExit()') + tpBtn('重設路由器管理員密碼', 'tpRsStart()', 'text') });
   },
   'off-done'() {
