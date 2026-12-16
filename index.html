@@ -8188,7 +8188,7 @@ const TP_SCREENS = {
       <div class="tfa-h">先綁定一個 Email</div>
       <div class="tfa-p">用來接收驗證碼與通知。</div>
       <div class="tfa-field-label">Email</div>
-      <input class="tfa-field" id="tp-email" type="email" value="${tpEsc(tp.emailDraft || 'wang.xm@example.com')}" autocomplete="off">
+      <input class="tfa-field" id="tp-email" type="email" value="${tp.enterFresh ? '' : tpEsc(tp.emailDraft || 'wang.xm@example.com')}" autocomplete="off" oninput="this.dataset.touched=1">
       <div class="tfa-err" id="tp-email-err"></div>`,
       footer: tpBtn('寄送驗證碼', 'tpEmailSubmit()') });
   },
@@ -8352,8 +8352,8 @@ const TP_SCREENS = {
     return tpPage({ onLeft: tp.origin === 'portal' ? "tpGo('rs-reauth')" : "tpGo('rs-intro')", title:'重設管理員密碼', body:`
       ${tpRouterChip()}
       <div class="tfa-h">設定新密碼</div>
-      <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.rsPass)}
-      <div class="tfa-field-label">再輸入一次</div>${tpPw('tp-rs-pass2', '再輸入一次', tp.rsPass2)}
+      <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.enterFresh ? '' : tp.rsPass)}
+      <div class="tfa-field-label">再輸入一次</div>${tpPw('tp-rs-pass2', '再輸入一次', tp.enterFresh ? '' : tp.rsPass2)}
       <div class="tfa-err" id="tp-rs-err">${tp.rsErr}</div>
       <div class="tp-codecard">
         <div class="tfa-field-label">驗證器 6 碼（打開驗證器 App 查看）</div>
@@ -8606,7 +8606,7 @@ function tpSig(screen) {
 function tpGo(screen) {
   tpPlayClearBubble(); tpAuthDecisionClose();
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
-  if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; }   // Portal：6 碼頁要按「取得驗證碼」手機才出現
+  if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; tp.enterFresh = true; } else tp.enterFresh = false;   // Portal：6 碼頁要按「取得驗證碼」手機才出現
   tp.screen = screen;
   if (!['totp-confirm', 'mg-code', 'rs-form'].includes(screen)) tp.totpErr = '';
   tpCloseAuth(true);
@@ -8635,6 +8635,22 @@ function tpTypePw(id) {
   };
   tpLater(step, 800);
 }
+// 要使用者自己輸入的欄位，進頁後自動一格一格打字（示範用）；按下一步時若還沒打完就直接補滿
+let tpTypingJobs = {};
+function tpTypeInto(id, text, delay, per) {
+  tpTypingJobs[id] = text; let i = 0;
+  const step = () => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.touched || tpTypingJobs[id] !== text) return;
+    if (i >= text.length) { delete tpTypingJobs[id]; return; }
+    i++; el.value = text.slice(0, i); tpLater(step, per || 70);
+  };
+  tpLater(step, delay || 500);
+}
+function tpTypingFinish() {
+  Object.keys(tpTypingJobs).forEach(id => { const el = document.getElementById(id); if (el && !el.dataset.touched) el.value = tpTypingJobs[id]; });
+  tpTypingJobs = {};
+}
 function tpCopyKey() { try { navigator.clipboard && navigator.clipboard.writeText(tp.pending || ''); } catch (e) {} tpToast('已複製金鑰'); }
 function tpToggleQr() { tp.qrShow = !tp.qrShow; tpRepaint(); }
 function tpToggleKey() { tp.keyShow = !tp.keyShow; tpRepaint(); }
@@ -8642,6 +8658,9 @@ function tpAcctResetSent() { tpToast('已寄出重設連結'); }
 function tpAfter(screen) {
   if (['en-reauth', 'rs-reauth', 'rc-reauth'].includes(screen)) tpTypePw('tp-re-pass');
   if (screen === 'mg-verify') tpTypePw('tp-mg-pass');
+  const fresh = tp.enterFresh; tp.enterFresh = false;
+  if (screen === 'rs-form' && fresh) { tpTypeInto('tp-rs-pass', tp.rsPass, 500, 70); tpTypeInto('tp-rs-pass2', tp.rsPass2, 500 + tp.rsPass.length * 70 + 200, 70); }
+  if (screen === 'em-input' && fresh) tpTypeInto('tp-email', tp.emailDraft || 'wang.xm@example.com', 600, 60);
   if (screen === 'en-already' && !tpCond.tfaOn) { tpCond.tfaOn = true; tp.secret = tp.secret || tpMakeSecret(); tp.authAdded = true; }
   if (screen === 'em-code') tpAfterCode();
   if (screen === 'rs-connect') {
@@ -8736,6 +8755,7 @@ function tpReauthSubmit() {
   tpPwCheck('tp-re-pass', next);
 }
 function tpEmailSubmit() {
+  tpTypingFinish();
   const v = tpVal('tp-email');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { document.getElementById('tp-email-err').textContent = '請輸入有效的 Email。'; return; }
   tp.emailDraft = v; tpSendCode('bind');
@@ -8853,6 +8873,7 @@ function tpToast(msg) {
 
 // ── 重設密碼 ────────────────────────────────────────────────────────────────
 function tpRsSubmit() {
+  tpTypingFinish();
   const p1 = tpVal('tp-rs-pass'), p2 = tpVal('tp-rs-pass2'), v = tpVal('tp-code-input');
   tp.rsPass = p1; tp.rsPass2 = p2;
   const e = document.getElementById('tp-rs-err');
