@@ -8179,7 +8179,7 @@ const TP_SCREENS = {
       <div class="tfa-h">這個帳號已開啟雙因驗證</div>
       <div class="tfa-p">可能是你之前在別支手機或別的地方開啟的，所以不會重複開啟。</div>
       <div class="tfa-card"><div class="tfa-small">想換成這支手機的驗證器，請用「換發」。完成後，舊的驗證器會失效。</div></div>`,
-      footer: tpBtn('換發驗證器', "tpStartManage('reissue', true)") + tpBtn('返回', "tpGo('sec-home')", 'text') });
+      footer: tpBtn('換發驗證器', "tpStartManage('reissue')") + tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
   // 5_013 沒有 Email：先輸入並綁定
   'em-input'() {
@@ -8275,19 +8275,28 @@ const TP_SCREENS = {
       footer: tpBtn('返回', "tpGo('sec-home')", 'text') });
   },
   // 5_021 換發／關閉：重新登入 + 驗證器 6 碼
+  // 換發／關閉 第 1 步：確認是你本人（Portal 輸入 ASUS 帳號密碼；Router App 重新登入社群帳號）。10 分鐘內剛確認過就略過這一步
   'mg-verify'() {
     const dis = tp.action === 'disable';
-    return tpPage({ onLeft: tp.skipAuth ? "tpGo('en-already')" : "tpGo('manage')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
+    return tpPage({ onLeft:"tpGo('manage')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
       <div class="tfa-h">確認是你本人</div>
-      <div class="tfa-p">${tp.skipAuth ? '剛剛已確認過你的身分。請打開驗證器 App，輸入 ASUS 的 6 位數。' : tpSocial() ? '打開驗證器 App，輸入 ASUS 的 6 位數。' : '請輸入帳號密碼，並打開驗證器 App，輸入 ASUS 的 6 位數。'}</div>
-      ${tp.skipAuth ? '' : tpAccountConfirm('tp-mg-pass')}
+      <div class="tfa-p">${tpSocial() ? '為了安全，請先重新登入你的帳號。' : '為了安全，請先輸入 ASUS 帳號密碼。'}</div>
+      ${tpAccountConfirm('tp-mg-pass')}`,
+      footer: tpBtn(tpSocial() ? '重新登入' : '下一步', 'tpMgIdentity()') });
+  },
+  // 換發／關閉 第 2 步：輸入驗證器 6 碼
+  'mg-code'() {
+    const dis = tp.action === 'disable';
+    return tpPage({ onLeft: tp.mgSkipped ? `tpGo('${tp.mgBack}')` : "tpGo('mg-verify')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
+      <div class="tfa-h">輸入驗證器 6 碼</div>
+      <div class="tfa-p">${tp.mgSkipped ? '剛剛已確認過你的身分，10 分鐘內不用再輸入密碼。' : ''}請打開驗證器 App，輸入 ASUS 的 6 位數。</div>
       <div class="tp-codecard">
         <div class="tfa-field-label">驗證器 6 碼</div>
         ${tpCodeBox('tp-code', tp.totpErr)}
         <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
         ${tpGetCodeBlock()}
       </div>`,
-      footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgSubmit()') });
+      footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgCheckCode()') });
   },
 
   // 5_075 Portal：還沒有驗證器 → 先下載（兩個 App，各附商店 QR 碼）
@@ -8535,11 +8544,11 @@ function tpFb(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 24 24"><
 function tpProv(p, n) { return p === 'apple' ? tpApple(n) : p === 'facebook' ? tpFb(n) : tpG(n); }
 const tpGuest = () => !tpCond.loggedIn;
 const tpCheckIc = n => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" style="flex-shrink:0;"><circle cx="12" cy="12" r="12" fill="#34a853"/><path d="M6.5 12.4l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const TP_PHONE_SCREENS = ['qr', 'totp-confirm', 'mg-verify', 'rs-form'];   // Portal：這些畫面要用手機（掃 QR／讀 6 碼），其餘隱藏
+const TP_PHONE_SCREENS = ['qr', 'totp-confirm', 'mg-code', 'rs-form'];   // Portal：這些畫面要用手機（掃 QR／讀 6 碼），其餘隱藏
 function tpPhoneVis() {
   const st = document.getElementById('tfa-stage'); if (!st) return;
   // QR 頁：先選「有驗證器」手機才出現（tp.qrPhone），不然手機一開就是驗證器畫面，還要掃什麼
-  st.classList.toggle('phone-on', !!(tp && tp.origin === 'portal' && TP_PHONE_SCREENS.includes(tp.screen) && (tp.screen === 'qr' ? tp.qrPhone : ['mg-verify', 'rs-form'].includes(tp.screen) ? tp.codePhone : true)));
+  st.classList.toggle('phone-on', !!(tp && tp.origin === 'portal' && TP_PHONE_SCREENS.includes(tp.screen) && (tp.screen === 'qr' ? tp.qrPhone : ['mg-code', 'rs-form'].includes(tp.screen) ? tp.codePhone : true)));
   tfaLayout();
 }
 function tpSyncAccountLink() {
@@ -8598,7 +8607,7 @@ function tpSig(screen) {
   else if (screen === 'login-provider' && tp.reauthMode) s = 'reauth-provider';
   else if (screen === 'app-drawer' && !tpCond.loggedIn) s = 'drawer-guest';
   else if (screen === 'done') s = rc ? 'done-recover' : 'done-enable';
-  else if (screen === 'mg-verify') s = 'mg-verify-' + tp.action;
+  else if (screen === 'mg-verify' || screen === 'mg-code') s = screen + '-' + tp.action;
   else if (['em-code', 'qr', 'totp-confirm'].includes(screen) && rc) s = 'rc-' + screen;
   return 'tp:' + s;
 }
@@ -8607,7 +8616,7 @@ function tpGo(screen) {
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; }   // Portal：6 碼頁要按「取得驗證碼」手機才出現
   tp.screen = screen;
-  if (!['totp-confirm', 'mg-verify', 'rs-form'].includes(screen)) tp.totpErr = '';
+  if (!['totp-confirm', 'mg-code', 'rs-form'].includes(screen)) tp.totpErr = '';
   tpCloseAuth(true);
   const html = TP_SCREENS[screen]();
   if (tp.origin === 'portal') {
@@ -8707,13 +8716,26 @@ function tpTeardown() {
   const ap = document.getElementById('account-panel'); if (ap && ap.classList.contains('show') && typeof closeAccountPanel === 'function') closeAccountPanel();
 }
 function tpStartEnable() { tp.flow = 'enable'; tpGo('en-reauth'); }
-// skipAuth：剛在「重新登入」確認過身分、才發現已在別處開啟而改走換發，這裡不用再輸入一次密碼（或再登入一次）
-function tpStartManage(a, skipAuth) { tp.flow = 'reissue'; tp.action = a; tp.totpErr = ''; tp.skipAuth = !!skipAuth; tpGo('mg-verify'); }
+// 剛確認過身分（重新登入／輸入密碼）後的一段時間內，換發、關閉不用再確認一次（參考 GitHub sudo mode）
+const TP_AUTH_WINDOW = 10 * 60 * 1000;
+const tpAuthFresh = () => !!(tp && tp.authAt && Date.now() - tp.authAt < TP_AUTH_WINDOW);
+function tpStartManage(a) {
+  tp.flow = 'reissue'; tp.action = a; tp.totpErr = '';
+  tp.mgBack = tp.screen === 'en-already' ? 'en-already' : 'manage';
+  tp.mgSkipped = tpAuthFresh();
+  tpGo(tp.mgSkipped ? 'mg-code' : 'mg-verify');
+}
+function tpMgIdentity() {
+  const ok = () => { tp.authAt = Date.now(); tp.mgSkipped = false; tpGo('mg-code'); };
+  if (tpSocial()) return tpSocialReauth('mg-verify', ok);
+  tpPwCheck('tp-mg-pass', ok);
+}
 function tpStartRecover(a) { tp.flow = 'recover'; tp.action = a; tpGo('rc-reauth'); }
 function tpRsStart() { tpGo(tpCond.tfaOn ? 'rs-intro' : 'rs-need-2fa'); }
 function tpReauthSubmit() {
   const scr = tp.screen;
   const next = () => {
+    tp.authAt = Date.now();
     if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); if (tpCond.hasEmail) return tpSendCode('enable'); return tpGo('em-input'); }
     if (scr === 'rs-reauth') return tpGo(tp.origin === 'portal' ? 'rs-pick' : 'rs-connect');
     if (scr === 'rc-reauth') return tpSendCode('recover');
@@ -8726,10 +8748,6 @@ function tpEmailSubmit() {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { document.getElementById('tp-email-err').textContent = '請輸入有效的 Email。'; return; }
   tp.emailDraft = v; tpSendCode('bind');
 }
-function tpMgSubmit() {
-  if (!tpSocial() && !tp.skipAuth) return tpPwCheck('tp-mg-pass', tpMgCheckCode);
-  tpMgCheckCode();
-}
 function tpMgCheckCode() {
   const v = tpVal('tp-code-input');
   if (v.length < 6) return tpErr('請輸入 6 位數驗證碼。');
@@ -8741,7 +8759,6 @@ function tpMgCheckCode() {
     if (tp.action === 'disable') return tpDisableDone();
     tpGenPending(); tpGo('qr');
   };
-  if (tpSocial() && !tp.skipAuth) return tpSocialReauth('mg-verify', done);
   done();
 }
 function tpDisableDone() { tpCond.tfaOn = false; tp.secret = ''; tp.authAdded = false; tpToast('已寄出關閉通知信'); tpGo('off-done'); }
@@ -8937,7 +8954,7 @@ function tpGetCode() {
   }
   tpAutoAdd();
 }
-const TP_GET_SCREENS = ['mg-verify', 'rs-form'];
+const TP_GET_SCREENS = ['mg-code', 'rs-form'];
 function tpChooseAuthApp(has) {
   tpAuthDecisionClose(); tpRecordAuthDecision(has);
   if (tp && TP_GET_SCREENS.includes(tp.screen)) { if (has) { tpSheetClose(); tpFetchCode(); } else tpNoAuthGetSheet(); return; }
@@ -9369,10 +9386,12 @@ const TP_PAGES = [
   ['5_018', 'done-enable', '雙因驗證已開啟，開啟通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'enable'; tpGo('done'); })],
   ['5_019', 'qr-expired', '待啟用密鑰逾時（10 分鐘），要重新開始', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpGo('qr-expired'); })],
   ['5_024', 'no-auth', '找不到驗證器：按「加入驗證器」後手機找不到驗證器，推薦去商店下載（裝完回 5_016 再按一次）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); tpNoAuthSheet(); })],
-  ['5_025', 'no-auth-get', '取得驗證碼時找不到驗證器：App 被刪或換手機，改用信箱驗證', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'reissue'; tp.action = 'reissue'; tpGo('mg-verify'); tpNoAuthGetSheet(); })],
+  ['5_025', 'no-auth-get', '取得驗證碼時找不到驗證器：App 被刪或換手機，改用信箱驗證', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'reissue'; tp.action = 'reissue'; tp.mgSkipped = false; tpGo('mg-code'); tpNoAuthGetSheet(); })],
   ['5_020', 'manage', '管理驗證器（已開啟）：換發或關閉', () => tpJump({ tfaOn:true }, 'app', () => tpGo('manage'))],
-  ['5_021', 'mg-verify-reissue', '換發：重新登入 + 驗證器 6 碼（若是開啟時才發現已開啟而轉入換發，剛登入過，不再要求密碼，只輸入 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpStartManage('reissue'))],
-  ['5_022', 'mg-verify-disable', '關閉：重新登入 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpStartManage('disable'))],
+  ['5_021', 'mg-verify-reissue', '換發 第 1 步：確認是你本人（Portal 輸入 ASUS 帳號密碼；Router App 重新登入社群帳號）。10 分鐘內剛確認過身分（例如開啟時剛登入、才發現已開啟而轉入換發）就略過這一步', () => tpJump({ tfaOn:true }, 'app', () => { tp.authAt = 0; tpStartManage('reissue'); })],
+  ['5_026', 'mg-code-reissue', '換發 第 2 步：輸入驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'reissue'; tp.action = 'reissue'; tp.mgSkipped = false; tpGo('mg-code'); })],
+  ['5_022', 'mg-verify-disable', '關閉 第 1 步：確認是你本人（10 分鐘內剛確認過就略過）', () => tpJump({ tfaOn:true }, 'app', () => { tp.authAt = 0; tpStartManage('disable'); })],
+  ['5_027', 'mg-code-disable', '關閉 第 2 步：輸入驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'reissue'; tp.action = 'disable'; tp.mgSkipped = false; tpGo('mg-code'); })],
   ['5_023', 'off-done', '雙因驗證已關閉', () => tpJump({}, 'app', () => tpGo('off-done'))],
   ['5_030', 'rs-need-2fa', '重設管理員密碼：尚未開啟雙因，先去開啟', () => tpJump({}, 'app', () => tpRsStart())],
   ['5_031', 'rs-intro', '重設管理員密碼：說明（不需要原密碼，需要驗證器 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpRsStart())],
