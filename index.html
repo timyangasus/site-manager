@@ -7742,10 +7742,6 @@ function tfaLayout() {
   document.documentElement.style.setProperty('--tfa-dock-w', dockW + 'px');
 }
 window.addEventListener('resize', tfaLayout);
-(function () {
-  const open = () => { document.getElementById('demo-flow-select').value = 'totp'; switchDemoFlow('totp'); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', open); else open();
-})();
 </script>
 <!-- ════════════════════════════════════════════════════════════════════════
      5_TOTP：標準 TOTP 雙因驗證（開啟 → 重設管理員密碼 → 拿不到驗證碼）
