@@ -8336,7 +8336,7 @@ const TP_SCREENS = {
       </ul>`,
       footer: tpBtn('開始', "tpGo('rs-reauth')") });
   },
-  'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('rs-intro')"); },
+  'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', tp.origin === 'portal' ? "tpPortalClose()" : "tpGo('rs-intro')"); },
   'rs-connect'() {
     const rows = tp.origin === 'portal'
       ? ['連線到路由器', '確認路由器身分', '準備重設']
@@ -8349,7 +8349,7 @@ const TP_SCREENS = {
       footer: '' });
   },
   'rs-form'() {
-    return tpPage({ onLeft:"tpGo('rs-intro')", title:'重設管理員密碼', body:`
+    return tpPage({ onLeft: tp.origin === 'portal' ? "tpGo('rs-reauth')" : "tpGo('rs-intro')", title:'重設管理員密碼', body:`
       ${tpRouterChip()}
       <div class="tfa-h">設定新密碼</div>
       <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.rsPass)}
@@ -8723,7 +8723,7 @@ function tpMgIdentity() {
   tpPwCheck('tp-mg-pass', ok);
 }
 function tpStartRecover(a) { tp.flow = 'recover'; tp.action = a; tpGo('rc-reauth'); }
-function tpRsStart() { tpGo(tpCond.tfaOn ? 'rs-intro' : 'rs-need-2fa'); }
+function tpRsStart() { tpGo(!tpCond.tfaOn ? 'rs-need-2fa' : tp.origin === 'portal' ? 'rs-reauth' : 'rs-intro'); }   // Portal 沒有說明頁，直接重新登入
 function tpReauthSubmit() {
   const scr = tp.screen;
   const next = () => {
@@ -9211,9 +9211,12 @@ function tpPlaySteps(key) {
     { cap:'重新登入：密碼會自動輸入，再點「確認」', tap:'t:確認', pre:2600, until:tpOn(next) },
   ];
   const reset = code => [
-    app ? { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-intro') }
-        : { cap:'點「重設路由器管理員密碼」', tap:'.tp-account-link2', until:tpOn('rs-intro') },
-    { cap:'點「開始」', tap:'t:開始', until:tpOn('rs-reauth') },
+    ...(app ? [
+      { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-intro') },
+      { cap:'點「開始」', tap:'t:開始', until:tpOn('rs-reauth') },
+    ] : [
+      { cap:'點「重設路由器管理員密碼」', tap:'.tp-account-link2', until:tpOn('rs-reauth') },   // Portal 沒有說明頁
+    ]),
     ...reauth('rs-connect'),
     { cap:'等它自動連線（約 2 秒）', pre:200, until:tpOn('rs-form') },
     { cap:'輸入驗證器上的 6 碼' + (code === 'wrong' ? '（故意打錯）' : ''), code, pre:900, until:() => true },
@@ -9385,7 +9388,7 @@ const TP_PAGES = [
   ['5_027', 'mg-code-disable', '關閉 第 2 步：輸入驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'reissue'; tp.action = 'disable'; tp.mgSkipped = false; tpGo('mg-code'); })],
   ['5_023', 'off-done', '雙因驗證已關閉', () => tpJump({}, 'app', () => tpGo('off-done'))],
   ['5_030', 'rs-need-2fa', '重設管理員密碼：尚未開啟雙因，先去開啟', () => tpJump({}, 'app', () => tpRsStart())],
-  ['5_031', 'rs-intro', '重設管理員密碼：說明（不需要原密碼，需要驗證器 6 碼）', () => tpJump({ tfaOn:true }, 'app', () => tpRsStart())],
+  ['5_031', 'rs-intro', '重設管理員密碼：說明（不需要原密碼，需要驗證器 6 碼；只有 Router App 有，Portal 沒有這頁，直接重新登入）', () => tpJump({ tfaOn:true }, 'app', () => tpRsStart())],
   ['5_032', 'rs-reauth', '重設前當下重新登入 ASUS 帳號（雲端記下來源 IP）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-reauth'))],
   ['5_034', 'rs-connect', '連上路由器：區網直連 + remote login', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-connect'))],
   ['5_035', 'rs-form', '輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-form'))],
