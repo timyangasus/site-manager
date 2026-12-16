@@ -7290,7 +7290,7 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 #tfa-stage.mode-sm { pointer-events:none; background:transparent; }
 #tfa-dock { position:absolute; top:0; bottom:0; display:flex; align-items:center; gap:20px; padding:16px 20px; pointer-events:auto; }
 #tfa-stage.mode-app #tfa-dock { left:0; right:0; justify-content:center; }
-#tfa-stage.mode-sm #tfa-dock { right:0; top:77px; background:rgba(230,232,236,0.97); border-left:1px solid #cfd3da; box-shadow:-6px 0 24px rgba(0,0,0,0.08); }
+#tfa-stage.mode-sm #tfa-dock { left:0; top:77px; background:rgba(230,232,236,0.97); border-right:1px solid #cfd3da; box-shadow:6px 0 24px rgba(0,0,0,0.08); }
 
 /* ── 測試控制（meta 層，刻意用 demo bar 的深色系，和產品畫面區隔） ── */
 #tfa-ctrl { width:286px; max-height:100%; overflow-y:auto; background:#0d1117; color:#c9d1d9; border:1px solid #30363d; border-radius:10px; padding:12px 12px 14px; font-family:'SF Mono','Consolas','Menlo',monospace; font-size:11px; line-height:1.5; flex-shrink:0; }
@@ -7535,7 +7535,7 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tfa-home-app div { width:64px; height:64px; border-radius:15px; background:#fff; display:flex; align-items:center; justify-content:center; margin-bottom:5px; box-shadow:0 4px 14px rgba(0,0,0,.2); font-weight:800; color:#2f6bdb; font-size:13px; }
 
 /* ── Site Manager 網頁端（Web 對話框） ── */
-#tfa-web-overlay { display:none; position:fixed; top:32px; left:0; bottom:0; right:var(--tfa-dock-w,0px); z-index:7000; background:rgba(0,0,0,.28); align-items:center; justify-content:center; font-family:'Segoe UI Variable','Segoe UI',system-ui,sans-serif; }
+#tfa-web-overlay { display:none; position:fixed; top:32px; left:var(--tfa-dock-w,0px); bottom:0; right:0; z-index:7000; background:rgba(0,0,0,.28); align-items:center; justify-content:center; font-family:'Segoe UI Variable','Segoe UI',system-ui,sans-serif; }
 #tfa-web-overlay.show { display:flex; }
 .tfa-web-card { width:480px; max-width:calc(100% - 40px); max-height:calc(100% - 40px); overflow-y:auto; background:#fff; border-radius:12px; box-shadow:0 12px 40px rgba(0,0,0,.2); padding:24px 26px 20px; position:relative; color:#1a1a1a; font-size:13px; line-height:1.6; }
 .tfa-web-close { position:absolute; top:12px; right:14px; background:none; border:none; font-size:20px; color:#999; cursor:pointer; width:28px; height:28px; border-radius:4px; }
@@ -7737,8 +7737,8 @@ function tfaLayout() {
   wrap.style.width = Math.round(414 * scale) + 'px';
   wrap.style.height = Math.round(868 * scale) + 'px';
   document.getElementById('tfa-phone').style.transform = `scale(${scale})`;
-  // 用實際位置算：右側欄位左緣到視窗右緣的距離（頁面若比視窗寬，offsetWidth 會算錯）
-  const dockW = stage.classList.contains('mode-sm') ? Math.max(0, Math.round(window.innerWidth - dock.getBoundingClientRect().left)) : 0;
+  // 用實際位置算：左側欄位右緣到視窗左緣的距離（頁面若比視窗寬，offsetWidth 會算錯）
+  const dockW = stage.classList.contains('mode-sm') ? Math.max(0, Math.round(dock.getBoundingClientRect().right)) : 0;
   document.documentElement.style.setProperty('--tfa-dock-w', dockW + 'px');
 }
 window.addEventListener('resize', tfaLayout);
@@ -7760,16 +7760,17 @@ window.addEventListener('resize', tfaLayout);
 .tp-account-link, .tp-account-link2 { display:none; }
 body.tp-portal .tp-account-link, body.tp-portal .tp-account-link2 { display:block; }
 /* Portal：測試控制欄靠右、Portal 讓出空間（不被遮住）；手機（驗證器）只在需要掃 QR／讀 6 碼時才出現 */
-body.tp-portal { padding-right:var(--tfa-dock-w,0px); box-sizing:border-box; }
-body.tp-portal .account-panel { right:calc(var(--tfa-dock-w,0px) + 12px); }
+body.tp-portal { padding-left:var(--tfa-dock-w,0px); box-sizing:border-box; }
+body.tp-portal .sidebar { left:var(--tfa-dock-w,0px); }   /* 固定定位的側邊欄也要一起讓開左側控制欄 */
 #tfa-stage.mode-sm:not(.phone-on) #tfa-phone-wrap { display:none; }
 /* Portal：DEMO 判斷彈窗放在 Portal 區域的右下角（不壓在說明欄上，也不被對話框蓋住） */
-body.tp-portal #tp-auth-decision { right:calc(var(--tfa-dock-w,0px) + 20px); bottom:20px; z-index:7100; }
-#tfa-stage.mode-sm #tfa-ctrl { order:2; }   /* 說明欄固定在最右邊，手機（出現時）在它左邊 */
+body.tp-portal #tp-auth-decision { right:20px; bottom:20px; z-index:7100; }
+#tfa-stage.mode-sm #tfa-ctrl { order:0; }   /* 說明欄固定在最左邊，手機（出現時）在它右邊 */
+#tfa-stage.mode-sm #tfa-phone-wrap { order:1; }
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
 body.tp-portal .topbar-btn[title="Account"] > img { border-radius:50%; }
 /* Portal：手機出場、相機掃 QR、開啟驗證器的示範動畫 */
-@keyframes tp-phone-in { from { opacity:0; transform:translateX(70px); } to { opacity:1; transform:none; } }
+@keyframes tp-phone-in { from { opacity:0; transform:translateX(-70px); } to { opacity:1; transform:none; } }
 #tfa-stage.mode-sm.phone-on #tfa-phone-wrap { animation:tp-phone-in .5s cubic-bezier(.2,.8,.2,1); }
 @keyframes tp-cam-zoom { from { transform:translate(-50%,-50%) scale(.5); } to { transform:translate(-50%,-50%) scale(1); } }
 @keyframes tp-scan { 0% { top:6%; } 50% { top:92%; } 100% { top:6%; } }
@@ -9030,8 +9031,8 @@ const TP_PRESETS = [
   ['F2', '信箱驗證碼錯誤（Portal）', 'portal', {}, () => { tp.demoWrongCode = true; }, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
   ['F', '信箱驗證碼錯誤', 'app', {}, () => { tp.demoWrongCode = true; }, TP_PATH_APP + ' → 開啟雙因驗證 → 輸入信箱 6 碼（會故意打錯）'],
 ];
-let tpActivePreset = 'A';
-let tpTab = 'app';   // 測試控制欄的分頁：Portal／Router App（預設 Portal）
+let tpActivePreset = 'A2';
+let tpTab = 'portal';   // 測試控制欄的分頁：Portal／Router App（預設 Portal）
 function tpSetTab(t) { tpTab = t; tpRenderControls(); }
 function tpApplyPreset(i) {
   const [key, , origin, cond, after] = TP_PRESETS[i];
@@ -9279,7 +9280,7 @@ function tpRenderControls() {
 }
 
 registerFlow('totp', '5_TOTP',
-  function () { tpActivePreset = 'A'; tpTab = 'app'; tpCond = Object.assign({}, TP_COND_DEFAULT); tpStart('app'); },   // 預設：Router App 首頁，不自動進入雙因流程
+  function () { tpActivePreset = 'A2'; tpTab = 'portal'; tpCond = Object.assign({}, TP_COND_DEFAULT); tpStart('portal'); },   // 預設：直接顯示 Portal 頁面（不跳對話框、不自動跑流程）
   function () {
     if (!tp) return;
     tpTeardown();
