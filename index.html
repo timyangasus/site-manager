@@ -8072,8 +8072,8 @@ function tpAccountConfirm(id) {
   return `<div class="tfa-device" style="margin-bottom:4px;">
       <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
       <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">${tpCond.emailBad ? 'Apple 帳號' : 'ASUS 帳號'}</div></div></div>
-    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>ASUS 帳號密碼</span><button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button></div>
-    ${tpPw(id, 'ASUS 帳號密碼', '')}
+    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>${tpCond.emailBad ? '密碼' : 'ASUS 帳號密碼'}</span><button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button></div>
+    ${tpPw(id, tpCond.emailBad ? '密碼' : 'ASUS 帳號密碼', '')}
     <div class="tfa-err" id="${id}-err"></div>`;
 }
 // 輸入帳號密碼後：先擋空白，再依控制欄的「重新登入」條件判斷（預設＝密碼正確，不再跳 DEMO 判斷）
@@ -8081,10 +8081,10 @@ function tpPwCheck(id, cont) {
   const err = document.getElementById(id + '-err'), f = document.getElementById(id);
   const fail = m => { if (err) err.textContent = m; if (f) f.classList.add('err'); };
   if (f) f.classList.remove('err');
-  if (!tpVal(id)) return fail('請輸入 ASUS 帳號密碼。');
+  if (!tpVal(id)) return fail(tpCond.emailBad ? '請輸入密碼。' : '請輸入 ASUS 帳號密碼。');
   const apply = ok => {
     if (tpCond.loginOk !== ok) { tpCond.loginOk = ok; tpRenderControls(); }
-    if (!ok) return fail('ASUS 帳號或密碼錯誤，請再試一次。');
+    if (!ok) return fail(tpCond.emailBad ? '帳號或密碼錯誤，請再試一次。' : 'ASUS 帳號或密碼錯誤，請再試一次。');
     if (err) err.textContent = '';
     cont();
   };
