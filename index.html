@@ -7810,10 +7810,9 @@ window.addEventListener('resize', tfaLayout);
 #tfa-web-card.tp-webcard .tfa-footer { position:static; background:none; padding-bottom:18px; }
 #tfa-web-card.tp-webcard .tfa-h { margin-top:4px; }
 #tfa-web-card.tp-webcard .tfa-web-close { z-index:2; }
-.sd-act-list { display:none; margin:6px 0 0; }
-body.tp-portal .sd-act-list { display:block; }
-body.tp-portal #router-credentials-row { display:none; }   /* TOTP 流程：改用下方帶 icon 的操作列 */
-body.tp-portal .site-row-menu-item[data-m="reboot"], body.tp-portal .site-row-menu-item[data-m="firmware"] { display:none; }   /* 重啟／韌體更新搬到右側面板 Settings */
+.sd-act-list { margin:6px 0 0; }
+#router-credentials-row { display:none; }   /* 所有流程：改用下方帶 icon 的操作列（舊列保留在 DOM 供狀態文字用） */
+.site-row-menu-item[data-m="reboot"], .site-row-menu-item[data-m="firmware"] { display:none; }   /* 重啟／韌體更新搬到右側面板 Settings */
 .sd-act-list .account-row { padding:14px 2px; font-size:14px; }
 .sd-act-list .acc-ic { color:#555; }
 /* Portal：測試控制欄靠右、Portal 讓出空間（不被遮住）；手機（驗證器）只在需要掃 QR／讀 6 碼時才出現 */
@@ -8744,6 +8743,8 @@ function tpExit() { if (tp.origin === 'portal') tpPortalClose(); else tpGo('app-
 function tpOpenFromAccount() { closeAccountPanel(); if (tp.origin === 'portal') { if (tpCond.tfaOn) tpGo('manage'); else tpStartEnable(); } else tpGo('sec-home'); }
 // Portal：重設管理員密碼的入口在 Site List 右側面板的 Settings（針對這一台路由器），不在 Account
 function tpRsFromSiteDetail() {
+  // 非 TOTP 流程：沿用原本的「Email 驗證 → 建立新帳密」重設流程
+  if (!document.body.classList.contains('tp-portal')) { if (routerCredentialsPending) openRouterResetEmailMock(); else openResetRouterCredentialsPopup(); return; }
   const name = document.getElementById('site-detail-name').textContent;
   const mac = document.getElementById('site-detail-mac').textContent;
   closeSiteDetail();
