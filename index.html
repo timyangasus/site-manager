@@ -8635,6 +8635,7 @@ function tpGo(screen) {
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; tp.enterFresh = true; } else tp.enterFresh = false;   // Portal：6 碼頁要按「取得驗證碼」手機才出現
   if (screen === 'qr' && tp.screen !== 'qr') { tp.qrAsked = false; tp.qrPhone = false; }   // 每次從別頁切回「加入驗證器」都重新問「有沒有驗證器」，手機先收起
+  if (screen === 'mg-code' && tp.origin === 'portal') tp.codePhone = true;   // 換發／關閉第 2 步：前一頁已按過「下一步」，直接看到 6 格輸入與手機（不再多一頁只有說明的畫面）
   tp.screen = screen;
   if (!['totp-confirm', 'mg-code', 'rs-form'].includes(screen)) tp.totpErr = '';
   tpCloseAuth(true);
@@ -8696,6 +8697,7 @@ function tpAfter(screen) {
     [700, 1500, 2300].forEach((ms, i) => tpLater(() => { if (tp.screen !== 'rs-connect') return; tp.connStep = i + 1; if (i === 2) tpGo('rs-form'); else tpRepaint(); }, ms));
   }
   if (screen === 'qr' && tp.origin === 'portal' && !tp.qrAsked && !tp.noAsk) { tp.qrAsked = true; tpLater(tpAutoAdd, 700); }   // Portal 進 QR 頁：DEMO 判斷「手機有沒有驗證器」
+  if (screen === 'mg-code' && tp.origin === 'portal' && !(tpPlay && tpPlay.state === 'run')) tpLater(() => { if (tp.screen === 'mg-code') tpFetchCode(); }, 1400);   // 示範：6 碼自動填入（也可自己輸入）
   if (screen === 'rs-verify') tpRunVerify();
   if (screen === 'login-wait') tpLater(() => { if (tp.screen === 'login-wait') tpGo('login-bind'); }, 1800);
   if (screen === 'app-home') {
