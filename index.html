@@ -8416,7 +8416,7 @@ const TP_SCREENS = {
   },
   'rs-denied'() {
     const d = {
-      code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確', p:'請等驗證器更新後，再輸入新的 6 碼。', btn:['重新輸入', "tpGo('rs-form')"] },
+      code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確或已過期', p:'驗證器每 30 秒換一組，請輸入目前顯示的 6 碼。', btn:['重新輸入', "tpGo('rs-form')"] },
       locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'連續輸入錯誤 5 次，已鎖定 15 分鐘。請 15 分鐘後再試。', btn:['返回', "tpGo('sec-home')"] },
       invalid:{ icon:'error', tone:'red', t:'驗證未通過', p:'登入已失效，請重新登入。', btn:['重新登入', "tpGo('rs-reauth')"] },
       timeout:{ icon:'clock', tone:'amber', t:'雲端沒有回應', p:'請稍後再試。', btn:['再試一次', "tpGo('rs-form')"] },
@@ -8799,7 +8799,7 @@ function tpMgCheckCode() {
   if (v.length < 6) return tpErr('請輸入 6 位數驗證碼。');
   if (tp.fails >= 5) return tpErr('錯誤次數過多，已暫時鎖定，請稍後再試。');
   const r = tpCheck(tp.secret, v);
-  if (!r.ok) { tp.fails++; return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : `6 碼不正確，請再試一次（${tp.fails}/5）。`); }
+  if (!r.ok) { tp.fails++; return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : `6 碼不正確或已過期（驗證器每 30 秒換一組），請輸入目前顯示的 6 碼。（${tp.fails}/5）`); }
   const done = () => {
     tp.used.push(r.key); tp.fails = 0;
     if (tp.action === 'disable') return tpDisableDone();
@@ -8828,7 +8828,7 @@ function tpConfirmSubmit() {
   if (v.length < 6) return tpErr('請輸入 6 位數驗證碼。');
   if (!tp.pending) return tpGo('qr-expired');
   const r = tpCheck(tp.pending, v);
-  if (!r.ok) return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : '6 碼不正確。請確認驗證器裡是這組新加入的 ASUS，再輸入一次。');
+  if (!r.ok) return tpErr(r.used ? '這組 6 碼已用過，請等驗證器換下一組。' : '6 碼不正確或已過期（驗證器每 30 秒換一組）。請確認是新加入的 ASUS，並輸入目前顯示的 6 碼。');
   tp.used.push(r.key);
   tp.secret = tp.pending; tp.pending = ''; tp.pendingAdded = false; tp.authAdded = true;
   if (tpQrTimer) { clearInterval(tpQrTimer); tpQrTimer = null; }
