@@ -8055,9 +8055,26 @@ function tpCodeBox(id, err) {
 }
 // 要輸入「驗證器 6 碼」的畫面：6 格下面放「取得驗證碼」，再下面是「拿不到驗證碼？」
 function tpGetCodeBlock() {
-  const hint = tp.origin === 'portal' && tp.codePhone ? tpPhoneHintHtml() : '';
-  return `<div class="tp-getcode">${hint}<button class="tp-getcode-btn" onclick="tpGetCode()">取得驗證碼</button>
+  // Portal 沒有「取得驗證碼」：網頁叫不動手機上的驗證器（6 碼是手機自己算的）；按「下一步」後才出現 6 格輸入與手機，上面只放提示
+  if (tp.origin === 'portal') return `<div class="tp-getcode">${tpPhoneHintHtml()}
       <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
+  return `<div class="tp-getcode"><button class="tp-getcode-btn" onclick="tpGetCode()">取得驗證碼</button>
+      <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
+}
+// Portal 的 6 碼頁分兩步：先看說明＋「下一步」，按了才出現 6 格輸入與右邊的手機（驗證器）
+const tpPortalStage1 = () => tp.origin === 'portal' && !tp.codePhone;
+function tpPortalCodeNext() {
+  if (tp.screen === 'rs-form') {   // 重設密碼：先確認新密碼（之後才輸入 6 碼）
+    tpTypingFinish();
+    const p1 = tpVal('tp-rs-pass'), p2 = tpVal('tp-rs-pass2'); tp.rsPass = p1; tp.rsPass2 = p2;
+    const e = document.getElementById('tp-rs-err');
+    if (p1.length < 8) { e.textContent = '新密碼至少 8 個字元。'; return; }
+    if (p1 !== p2) { e.textContent = '兩次輸入的密碼不一樣。'; return; }
+    tp.rsErr = '';
+  }
+  tp.codePhone = true; tpRepaint(); tpRenderPhone(); tpPhoneVis();
+  const scr = tp.screen;
+  if (!(tpPlay && tpPlay.state === 'run')) tpLater(() => { if (tp.screen === scr) tpFetchCode(); }, 1400);   // 示範：驗證器上的 6 碼自動填入（也可自己輸入）
 }
 function tpPhoneHintHtml() { return '<div class="tfa-banner info" id="tp-phone-hint" style="margin:0 0 10px;">請在手機上開啟驗證器 App，找到「ASUS」那一列的 6 碼。</div>'; }
 function tpCodeInput(el) {
@@ -8309,13 +8326,13 @@ const TP_SCREENS = {
     return tpPage({ onLeft: tp.mgSkipped ? `tpGo('${tp.mgBack}')` : "tpGo('mg-verify')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
       <div class="tfa-h">輸入驗證器 6 碼</div>
       <div class="tfa-p">${tp.mgSkipped ? '剛剛已確認過你的身分，10 分鐘內不用再輸入密碼。' : ''}請打開驗證器 App，輸入 ASUS 的 6 位數。</div>
-      <div class="tp-codecard">
+      ${tpPortalStage1() ? '' : `<div class="tp-codecard">
         <div class="tfa-field-label">驗證器 6 碼</div>
         ${tpCodeBox('tp-code', tp.totpErr)}
         <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
         ${tpGetCodeBlock()}
-      </div>`,
-      footer: tpBtn(dis ? '關閉雙因驗證' : '下一步', 'tpMgCheckCode()') });
+      </div>`}`,
+      footer: tpPortalStage1() ? tpBtn('下一步', 'tpPortalCodeNext()') : tpBtn(dis ? '關閉雙因驗證' : tp.origin === 'portal' ? '確認' : '下一步', 'tpMgCheckCode()') });
   },
 
   // 5_075 Portal：還沒有驗證器 → 先下載（兩個 App，各附商店 QR 碼）
@@ -8366,13 +8383,13 @@ const TP_SCREENS = {
       <div class="tfa-field-label">新密碼</div>${tpPw('tp-rs-pass', '新的管理員密碼', tp.enterFresh ? '' : tp.rsPass)}
       <div class="tfa-field-label">再輸入一次</div>${tpPw('tp-rs-pass2', '再輸入一次', tp.enterFresh ? '' : tp.rsPass2)}
       <div class="tfa-err" id="tp-rs-err">${tp.rsErr}</div>
-      <div class="tp-codecard">
+      ${tpPortalStage1() ? '' : `<div class="tp-codecard">
         <div class="tfa-field-label">驗證器 6 碼（打開驗證器 App 查看）</div>
         ${tpCodeBox('tp-code', tp.totpErr)}
         <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
         ${tpGetCodeBlock()}
-      </div>`,
-      footer: tpBtn('重設密碼', 'tpRsSubmit()') });
+      </div>`}`,
+      footer: tpPortalStage1() ? tpBtn('下一步', 'tpPortalCodeNext()') : tpBtn('重設密碼', 'tpRsSubmit()') });
   },
   'rs-verify'() {
     const rows = ['確認請求', '驗證 6 碼', '寫入新密碼'];
@@ -8966,17 +8983,8 @@ function tpAuthDecisionClose() { ['tp-auth-decision'].forEach(id => { const d = 
 function tpRecordAuthDecision(has) {
   recordDemoDecision(0, { label:'手機驗證器', options:[{ label:'有驗證器', value:true }, { label:'沒有驗證器', value:false }], value:has, resolve:tpChooseAuthApp });
 }
-// 要輸入驗證器 6 碼的畫面按「取得驗證碼」：Router App 先判斷手機上有沒有驗證器；Portal 直接看右邊的手機
+// Router App 在 6 碼畫面按「取得驗證碼」：先判斷手機上有沒有驗證器（Portal 沒有這顆按鈕）
 function tpGetCode() {
-  if (tp.origin === 'portal') {   // Portal：按下去才提示開啟手機上的驗證器，手機這時才滑進來
-    if (tp.codePhone) return tpFetchCode();
-    tp.codePhone = true; tpPhoneVis();
-    const g = document.querySelector('#tfa-web-card .tp-getcode');
-    if (g && !document.getElementById('tp-phone-hint')) g.insertAdjacentHTML('afterbegin', tpPhoneHintHtml());
-    const scr = tp.screen;
-    tpLater(() => { if (tp.screen === scr) tpFetchCode(); }, 1400);
-    return;
-  }
   tpAutoAdd();
 }
 const TP_GET_SCREENS = ['mg-code', 'rs-form'];
@@ -9249,6 +9257,7 @@ function tpPlaySteps(key) {
     ]),
     ...reauth('rs-connect'),
     { cap:'等它自動連線（約 2 秒）', pre:200, until:tpOn('rs-form') },
+    ...(app ? [] : [{ cap:'新密碼自動輸入後，點「下一步」', tap:'t:下一步', pre:3600, until:() => !!document.getElementById('tp-code-input') }]),
     { cap:'輸入驗證器上的 6 碼' + (code === 'wrong' ? '（故意打錯）' : ''), code, pre:900, until:() => true },
     { cap:'點「重設密碼」', tap:'t:重設密碼', until:tpOn('rs-denied'), post:300 },
   ];
