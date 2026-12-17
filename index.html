@@ -4000,7 +4000,7 @@ body {
   <div class="account-name">ASUS</div>
   <div class="account-email">asus123@gmail.com</div>
   <div class="account-rows">
-    <a class="account-row" href="#" onclick="closeAccountPanel(); goToAccountSettings(); return false;">
+    <a class="account-row" href="#" onclick="accountChangeEmail(); return false;">
       <span class="acc-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span class="acc-lbl">更改綁定信箱</span>
       <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -6860,6 +6860,15 @@ function accountTfaOpen() {
   }
   tpOpenFromAccount();
 }
+// Account 面板「更改綁定信箱」：一律走信箱連結驗證流程（其他流程也切到 5_TOTP 的 Portal）
+function accountChangeEmail() {
+  closeAccountPanel();
+  if (!(typeof tp !== 'undefined' && tp && document.body.classList.contains('tp-portal'))) {
+    const sel = document.getElementById('demo-flow-select'); if (sel) sel.value = 'totp';
+    switchDemoFlow('totp');
+  }
+  tpMailStart('account');
+}
 function closeAccountPanel() {
   document.getElementById('account-panel').classList.remove('show');
   document.getElementById('account-overlay').classList.remove('show');
@@ -7664,6 +7673,13 @@ function doThirdPartySignin(provider, addedDeviceToast) {
     <button class="pin-flow-decision-option" onclick="tpChooseAuthApp(false)">沒有驗證器</button>
   </div>
 </div>
+<!-- 信箱連結驗證（更改綁定信箱／開啟雙因時信箱不能用）的 DEMO 流程判斷：標題與選項由 tpDecision() 填入 -->
+<div class="pin-flow-decision" id="tp-dec">
+  <button class="pin-flow-decision-close" onclick="tpAuthDecisionClose()">&times;</button>
+  <span class="pin-flow-decision-tag">DEMO 流程判斷</span>
+  <div class="pin-flow-decision-title"></div>
+  <div class="pin-flow-decision-options"></div>
+</div>
 
 <script>
 // ── 5_TOTP 共用的手機外框與畫面零件（原 5_TWO_FA 已移除，只保留 5_TOTP 還在用的部分）──
@@ -7821,7 +7837,14 @@ body.tp-portal { padding-left:var(--tfa-dock-w,0px); box-sizing:border-box; }
 body.tp-portal .sidebar { left:var(--tfa-dock-w,0px); }   /* 固定定位的側邊欄也要一起讓開左側控制欄 */
 #tfa-stage.mode-sm:not(.phone-on) #tfa-phone-wrap { display:none; }
 /* Portal：DEMO 判斷彈窗放在 Portal 區域的右下角（不壓在說明欄上，也不被對話框蓋住） */
-body.tp-portal #tp-auth-decision { right:20px; bottom:20px; z-index:7100; }
+body.tp-portal #tp-auth-decision, body.tp-portal #tp-dec { right:20px; bottom:20px; z-index:7100; }
+.account-email.bad { color:#c26a00; word-break:break-all; }
+.tp-mailmock { border:1px solid #dde1e7; border-radius:12px; padding:12px 14px; background:#fafbfc; margin-top:6px; text-align:left; }
+.tp-mm-tag { font-size:11px; color:#8a8f98; margin-bottom:6px; }
+.tp-mm-subj { font-weight:600; font-size:13.5px; margin-bottom:6px; }
+.tp-mm-body { font-size:12.5px; color:#555; line-height:1.55; }
+.tp-mm-body.small { font-size:11.5px; color:#8a8f98; margin-top:8px; }
+.tp-mm-link { margin:10px 0 0; border:none; background:#1565C0; color:#fff; border-radius:8px; padding:8px 14px; font-size:13px; cursor:pointer; }
 #tfa-stage.mode-sm #tfa-ctrl { order:0; }   /* 說明欄固定在最左邊，手機（出現時）在它右邊 */
 #tfa-stage.mode-sm #tfa-phone-wrap { order:1; }
 body.tp-portal .topbar-btn[title="Account"] { position:relative; overflow:visible !important; }
@@ -7969,11 +7992,12 @@ const TP_ROUTERS = [
   { name:'GT-AXE16000_Main', mac:'3F:20:B8' },
   { name:'ZenWiFi BT8', mac:'9D:44:02' },
 ];
-const TP_COND_DEFAULT = { alreadyOn:false, loggedIn:true, provider:'google', hasEmail:true, tfaOn:false, loginOk:true, result:'auto' };
+const TP_COND_DEFAULT = { alreadyOn:false, loggedIn:true, provider:'google', hasEmail:true, emailBad:false, tfaOn:false, loginOk:true, result:'auto' };
 const TP_COND_OPTIONS = {
   loggedIn: { label:'登入狀態', opts:[[true,'已登入'],[false,'未登入（Not logged in）']] },
   provider: { label:'登入方式', opts:[['google','Google（有 Email）'],['apple','Apple（無 Email）'],['facebook','Facebook（無 Email）']] },
   hasEmail: { label:'帳號 Email', opts:[[true,'已有（VIP／Google／Apple 等）'],[false,'沒有（需先綁定）']] },
+  emailBad: { label:'信箱狀態', opts:[[false,'可用'],[true,'不可用（亂碼／不是信箱）']] },
   tfaOn:    { label:'雙因驗證', opts:[[false,'未開啟'],[true,'已開啟']] },
   loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'登入失敗（密碼錯誤）']] },
   result:   { label:'雲端回應', opts:[['auto','依輸入的 6 碼判斷'],['code_invalid','code_invalid'],['locked','locked'],['invalid','invalid'],['timeout','雲端逾時']] },
@@ -7987,6 +8011,7 @@ function tpNew(origin) {
   return {
     origin, screen:'', flow:'enable', action:'reissue',
     secret: tpCond.tfaOn ? tpMakeSecret() : '', authAdded: !!tpCond.tfaOn, pending:'', pendingAdded:false, qrLeft:600,
+    mail:{ purpose:'enable', draft:'', res:'ok', old:'' },
     used:[], fails:0, email: tpCond.hasEmail ? TP_EMAIL : '', emailNew:false,
     code:'', codePurpose:'', codeExpired:false, codeTries:0, resendLeft:0, codeErr:'', demoWrongCode:false,
     router:0, deny:'', rsPass:'Home2026bt10', rsPass2:'Home2026bt10', rsErr:'', totpErr:'', authOpen:false,
@@ -8254,7 +8279,8 @@ const TP_SCREENS = {
       <div class="tfa-p">驗證碼已寄到 <b>${tpEsc(tp.codePurpose === 'bind' ? tpMaskedNew() : tpMaskedEmail())}</b>。</div>
       ${tpCodeBox('tp-code', tp.codeErr)}
       <div class="tfa-err" id="tp-code-err">${tp.codeErr}</div>
-      <button class="tfa-btn tfa-btn-text" id="tp-resend" style="width:auto;padding:0;" ${cd ? 'disabled' : ''} onclick="tpResendCode()">${cd ? `重新寄送（${tp.resendLeft} 秒）` : '沒收到？重新寄送'}</button>`,
+      <button class="tfa-btn tfa-btn-text" id="tp-resend" style="width:auto;padding:0;" ${cd ? 'disabled' : ''} onclick="tpResendCode()">${cd ? `重新寄送（${tp.resendLeft} 秒）` : '沒收到？重新寄送'}</button>
+      ${tp.origin === 'portal' && tp.flow === 'enable' && tp.codePurpose !== 'bind' ? `<button class="tfa-forgot" style="margin-top:6px;" onclick="tpMailStart('enable')">不是你的信箱？改用其他信箱</button>` : ''}`,
       footer: tpBtn('驗證', 'tpVerifyEmailCode()') });
   },
   // 5_016 QR 碼與文字金鑰（只顯示這一次）
@@ -8458,6 +8484,58 @@ const TP_SCREENS = {
       footer: tpBtn('返回', tp.screenFrom ? `tpGo('${tp.screenFrom}')` : "tpGo('sec-home')", 'text') });
   },
   'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('rc-choose')"); },
+
+  // ── 信箱連結驗證（Figma「修改綁定信箱」）──
+  'eb-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，更改綁定信箱前請再輸入一次密碼。', 'tpPortalClose()'); },
+  'eb-input'() {
+    const acc = tp.mail.purpose === 'account';
+    return tpPage({ left:'close', onLeft:'tpPortalClose()', title: acc ? '更改綁定信箱' : '驗證你的帳號', body:`
+      ${tpHero('mail', 'blue')}
+      <div class="tfa-h">${acc ? '更改綁定信箱' : '先完成信箱綁定'}</div>
+      <div class="tfa-p">${acc ? `目前綁定：<b>${tpEsc(tp.mail.old)}</b>。請輸入新的電子郵件，我們將寄發驗證信件。` : '您尚未完成信箱綁定，您的帳號需先完成電子郵件綁定，請輸入您的電子郵件，我們將寄發驗證信件。'}</div>
+      ${tpCond.emailBad ? '<div class="tfa-banner info">目前綁定的信箱無法收信，請改綁一個可用的信箱。</div>' : ''}
+      <div class="tfa-field-label">Email</div>
+      <input class="tfa-field" id="tp-eb-email" type="email" autocomplete="off" oninput="this.dataset.touched=1">
+      <div class="tfa-err" id="tp-eb-err"></div>`,
+      footer: tpBtn('寄送驗證信', 'tpMailSend()') + tpBtn('取消', 'tpPortalClose()', 'text') });
+  },
+  'eb-sent'() {
+    return tpPage({ left:'close', onLeft:'tpPortalClose()', title: tp.mail.purpose === 'account' ? '更改綁定信箱' : '驗證你的帳號', body:`
+      ${tpHero('mail', 'blue')}
+      <div class="tfa-h">已寄出驗證信</div>
+      <div class="tfa-p">已發送驗證 email 至 <b>${tpEsc(tp.mail.draft)}</b>，請點擊連結完成驗證。</div>
+      <div class="tfa-info">email 發送後 24 小時內若未完成驗證，驗證連結將會失效，請再次輸入您的 email，取得新的驗證連結。</div>`,
+      footer: tpBtn('OK', "tpGo('eb-wait')") });
+  },
+  'eb-wait'() {
+    return tpPage({ left:'close', onLeft:'tpPortalClose()', title: tp.mail.purpose === 'account' ? '更改綁定信箱' : '驗證你的帳號', body:`
+      <div class="tfa-h">等待信箱驗證</div>
+      <div class="tfa-p">請到 <b>${tpEsc(tp.mail.draft)}</b> 點驗證連結，完成後這裡會自動繼續。</div>
+      <div class="tp-mailmock">
+        <div class="tp-mm-tag">（示範）信箱收到的信</div>
+        <div class="tp-mm-subj">[ASUS Site Manager] Please verify your email address</div>
+        <div class="tp-mm-body">This is a verification mail from ASUS Site Manager. Please click the following link to verify your email address:</div>
+        <button class="tp-mm-link" onclick="tpMailClick()">驗證信箱（Verify Email）</button>
+        <div class="tp-mm-body small">Please verify your email before it expires. This is a system message, please do not reply directly.</div>
+      </div>`,
+      footer: tpBtn('重新寄送驗證信', 'tpMailResend()', 'text') + tpBtn('改用其他信箱', "tpGo('eb-input')", 'text') });
+  },
+  'eb-res'() {
+    const m = tp.mail, acc = m.purpose === 'account';
+    const d = {
+      ok:{ icon:'check', tone:'green', t:'信箱驗證成功', p:`<b>${tpEsc(m.draft)}</b> 已綁定到這個帳號。`, btn: acc ? ['完成', 'tpMailContinue()'] : ['繼續開啟雙因驗證', 'tpMailContinue()'] },
+      expired:{ icon:'clock', tone:'amber', t:'驗證連結已過期', p:'驗證連結只在 24 小時內有效，請重新輸入信箱取得新的連結。', btn:['重新輸入信箱', "tpGo('eb-input')"] },
+      mismatch:{ icon:'warn', tone:'amber', t:'信箱驗證不一致', p:'驗證連結的信箱與你輸入的不同，請重新輸入並再驗證一次。', btn:['重新輸入信箱', "tpGo('eb-input')"] },
+      used:{ icon:'warn', tone:'amber', t:'此信箱已被綁過', p:'這個信箱已綁定到其他帳號，請改用其他信箱。', btn:['重新輸入信箱', "tpGo('eb-input')"] },
+      illegal:{ icon:'warn', tone:'amber', t:'無法驗證這個帳號', p:'這個驗證連結不屬於目前登入的帳號，請重新登入後再試。', btn: acc ? ['關閉', 'tpPortalClose()'] : ['重新登入', "tpGo('en-reauth')"] },
+    }[m.res] || {};
+    return tpPage({ left:'close', onLeft:'tpPortalClose()', title: acc ? '更改綁定信箱' : '驗證你的帳號', body:`
+      ${tpHero(d.icon, d.tone)}
+      <div class="tfa-h">${d.t}</div>
+      <div class="tfa-p">${d.p}</div>
+      ${m.res === 'ok' && acc && tpCond.tfaOn ? `<div class="tfa-info">已寄出通知信到原信箱 <b>${tpEsc(m.old)}</b>。</div>` : ''}`,
+      footer: tpBtn(d.btn[0], d.btn[1]) });
+  },
 };
 // 首頁：照截圖重刻的版面，換成英文、接上 drawer、曲線改成動態
 function tpHomeHtml() {
@@ -8591,6 +8669,8 @@ function tpPhoneVis() {
 function tpSyncAccountLink() {
   const st = document.getElementById('acc-tfa-status');
   if (st) { st.textContent = tpCond.tfaOn ? '✓ 已開啟' : '未開啟'; st.classList.toggle('on', !!tpCond.tfaOn); }
+  const em = document.querySelector('#account-panel .account-email');
+  if (em) { em.textContent = document.body.classList.contains('tp-portal') ? tpAcctEmail() : 'asus123@gmail.com'; em.classList.toggle('bad', document.body.classList.contains('tp-portal') && !!tpCond.emailBad); }
   const b = document.querySelector('.topbar-btn[title="Account"] .tp-dot'); if (b) b.remove();   // Portal 不再有「稍後再說」紅點
 }
 // Router App 是社群登入（Google／Apple／Facebook）：沒有 ASUS 帳號密碼，重新登入 = 再跑一次社群登入；Portal 才是帳號＋密碼
@@ -8626,7 +8706,7 @@ function tpG(n) { return `<svg width="${n}" height="${n}" viewBox="0 0 48 48"><p
 function tpMaskedNew() { const [u, d] = (tp.emailDraft || '').split('@'); return u ? u.slice(0, 2) + '****@' + (d || '') : ''; }
 function tpReauth(h, p, back) {
   const so = tpSocial(), P = TP_PROV[tpCond.provider];
-  return tpPage({ onLeft: back, title: tp.screen === 'rs-reauth' ? '重設管理員密碼' : '帳號安全', body:`
+  return tpPage({ onLeft: back, title: tp.screen === 'rs-reauth' ? '重設管理員密碼' : tp.screen === 'eb-reauth' ? '更改綁定信箱' : '帳號安全', body:`
     ${tpHero('user', 'blue')}
     <div class="tfa-h">${so ? '重新登入 ' + P.name : h}</div>
     <div class="tfa-p">${so ? '為了安全，請再登入一次。' : p}</div>
@@ -8643,6 +8723,8 @@ function tpSig(screen) {
   else if (screen === 'login-provider' && tp.reauthMode) s = 'reauth-provider';
   else if (screen === 'app-drawer' && !tpCond.loggedIn) s = 'drawer-guest';
   else if (screen === 'done') s = rc ? 'done-recover' : 'done-enable';
+  else if (screen === 'eb-input' && tp.mail.purpose === 'account') s = 'eb-input-acc';
+  else if (screen === 'eb-res') s = 'eb-res-' + tp.mail.res;
   else if (screen === 'mg-verify' || screen === 'mg-code') s = screen + '-' + tp.action;
   else if (['em-code', 'qr', 'totp-confirm'].includes(screen) && rc) s = 'rc-' + screen;
   return 'tp:' + s;
@@ -8703,10 +8785,11 @@ function tpToggleQr() { tp.qrShow = !tp.qrShow; tpRepaint(); }
 function tpToggleKey() { tp.keyShow = !tp.keyShow; tpRepaint(); }
 function tpAcctResetSent() { tpToast('已寄出重設連結'); }
 function tpAfter(screen) {
-  if (['en-reauth', 'rs-reauth', 'rc-reauth'].includes(screen)) tpTypePw('tp-re-pass');
+  if (['en-reauth', 'rs-reauth', 'rc-reauth', 'eb-reauth'].includes(screen)) tpTypePw('tp-re-pass');
   if (screen === 'mg-verify') tpTypePw('tp-mg-pass');
   const fresh = tp.enterFresh; tp.enterFresh = false;
   if (screen === 'rs-form' && fresh) { tpTypeInto('tp-rs-pass', tp.rsPass, 500, 70); tpTypeInto('tp-rs-pass2', tp.rsPass2, 500 + tp.rsPass.length * 70 + 200, 70); }
+  if (screen === 'eb-input' && fresh) tpTypeInto('tp-eb-email', 'ann123@gmail.com', 600, 60);
   if (screen === 'em-input' && fresh) tpTypeInto('tp-email', tp.emailDraft || 'wang.xm@example.com', 600, 60);
   if (screen === 'en-already' && !tpCond.tfaOn) { tpCond.tfaOn = true; tp.secret = tp.secret || tpMakeSecret(); tp.authAdded = true; }
   if (screen === 'em-code') tpAfterCode();
@@ -8815,7 +8898,8 @@ function tpReauthSubmit() {
   const scr = tp.screen;
   const next = () => {
     tp.authAt = Date.now();
-    if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); if (tpCond.hasEmail) return tpSendCode('enable'); return tpGo('em-input'); }
+    if (scr === 'en-reauth') { if (tpCond.tfaOn || tpCond.alreadyOn) return tpGo('en-already'); if (tp.origin === 'portal' && (!tpCond.hasEmail || tpCond.emailBad)) return tpMailStart('enable'); if (tpCond.hasEmail) return tpSendCode('enable'); return tpGo('em-input'); }
+    if (scr === 'eb-reauth') return tpGo('eb-input');
     if (scr === 'rs-reauth') return tpGo('rs-connect');
     if (scr === 'rc-reauth') return tpSendCode('recover');
   };
@@ -9017,7 +9101,47 @@ function tpAutoAdd() {
   const d = document.getElementById('tp-auth-decision'); if (!d) return;
   d.classList.remove('show'); void d.offsetWidth; d.classList.add('show');
 }
-function tpAuthDecisionClose() { ['tp-auth-decision'].forEach(id => { const d = document.getElementById(id); if (d) d.classList.remove('show'); }); }
+// 通用的 DEMO 流程判斷：opts = [[按鈕文字, 選了之後要做的事], …]
+let tpDecFns = [];
+function tpDecision(title, opts) {
+  const d = document.getElementById('tp-dec'); if (!d) return;
+  tpDecFns = opts.map(o => o[1]);
+  d.querySelector('.pin-flow-decision-title').textContent = title;
+  d.querySelector('.pin-flow-decision-options').innerHTML = opts.map((o, i) => `<button class="pin-flow-decision-option" onclick="tpDecPick(${i})">${o[0]}</button>`).join('');
+  d.classList.remove('show'); void d.offsetWidth; d.classList.add('show');
+}
+function tpDecPick(i) { const f = tpDecFns[i]; tpAuthDecisionClose(); if (f) f(); }
+// ── 信箱連結驗證（Figma「修改綁定信箱」流程）：填信箱 → 寄驗證信 → 點信裡連結 → 雲端判斷 ──
+const TP_BAD_EMAIL = '001234.a8f3k2d9c1b04e7.1122';   // Apple 隱藏信箱／社群帶來的亂碼
+function tpAcctEmail() { return tpCond.emailBad ? TP_BAD_EMAIL : (tp && tp.email) || (tpCond.hasEmail ? TP_EMAIL : '尚未綁定 Email'); }
+function tpMailStart(purpose) {   // purpose：'enable'＝開啟雙因時信箱不能用；'account'＝Account 面板「更改綁定信箱」
+  tp.mail = { purpose, draft:'', res:'ok', old: tpAcctEmail() };
+  tpGo(purpose === 'account' && tpCond.tfaOn ? 'eb-reauth' : 'eb-input');   // 雙因已開啟：改信箱前要先重新登入
+}
+function tpMailSend() {
+  tpTypingFinish();
+  const v = tpVal('tp-eb-email'), e = document.getElementById('tp-eb-err');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { e.textContent = '請輸入有效的 Email。'; return; }
+  e.textContent = ''; tp.mail.draft = v;
+  tpDecision('這個信箱是否已被其他帳號使用', [
+    ['未被使用（寄出驗證信）', () => tpGo('eb-sent')],
+    ['已被使用', () => { const x = document.getElementById('tp-eb-err'); if (x) x.textContent = '此信箱已被其他帳號使用，請改用其他信箱。'; }],
+  ]);
+}
+function tpMailResend() { tpToast('已重新寄送驗證信'); }
+function tpMailClick() {   // 示範：使用者在信箱點了驗證連結
+  tpDecision('點驗證連結後，雲端的判斷結果', [
+    ['驗證成功', 'ok'], ['驗證連結已過期（超過 24 小時）', 'expired'], ['信箱驗證不一致', 'mismatch'], ['信箱已被綁過', 'used'], ['非合法使用者', 'illegal'],
+  ].map(([l, r]) => [l, () => { tp.mail.res = r; tpGo('eb-res'); }]));
+}
+function tpMailContinue() {
+  const m = tp.mail;
+  tp.email = m.draft; tp.emailNew = true; tpCond.hasEmail = true; tpCond.emailBad = false;
+  tpSyncAccountLink();
+  if (m.purpose === 'enable') { tpGenPending(); tpGo('qr'); }   // 連結驗證成功就當信箱驗證完成：直接進加入驗證器，不再多寄一次 6 碼
+  else { tpPortalClose(); tpToast('已更新綁定信箱'); }
+}
+function tpAuthDecisionClose() { ['tp-auth-decision', 'tp-dec'].forEach(id => { const d = document.getElementById(id); if (d) d.classList.remove('show'); }); }
 function tpRecordAuthDecision(has) {
   recordDemoDecision(0, { label:'手機驗證器', options:[{ label:'有驗證器', value:true }, { label:'沒有驗證器', value:false }], value:has, resolve:tpChooseAuthApp });
 }
@@ -9157,9 +9281,11 @@ const TP_PRESETS = [
   ['B', '未登入 → 登入（無 Email）→ 開啟雙因', 'app', { loggedIn:false, hasEmail:false }, null, 'Router App 首頁（未登入）→ 左上 ☰ → Login → 選 Apple 或 Facebook → Account Binding → 首頁，之後同 B3'],
   ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 先綁定 Email'],
   ['B2', '開啟時發現已在別處開啟→改走換發', 'app', { alreadyOn:true }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 重新登入後發現已開啟'],
+  ['A3', '開啟雙因（信箱不能用）', 'portal', { emailBad:true }, null, 'Portal：右上角 Account（信箱是亂碼）→ 雙因驗證 → 開啟雙因驗證 → 重新登入 → 發現信箱不能用 → 填新信箱 → 點信裡連結 → 加入驗證器'],
   ['B4', '開啟時發現已在別處開啟→改走換發（Portal）', 'portal', { alreadyOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證 → 重新登入後發現已開啟'],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpGo('app-account'), '從 5_007（Account Management）開始 → 重設路由器管理員密碼'],
   ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼'],
+  ['G', '更改綁定信箱（Portal）', 'portal', {}, null, 'Portal：右上角 Account → 更改綁定信箱 → 填信箱 → 點信裡連結（雙因已開啟時要先重新登入）'],
   ['C3', '重設密碼，但未開啟雙因', 'app', {}, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
   ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
@@ -9400,7 +9526,7 @@ function tpRenderControls() {
       const abn = list.filter(([p]) => TP_FORK_SHORT[p[0]]);
       return `<div class="tp-tabs"><button class="${tpTab === 'portal' ? 'on' : ''}" onclick="tpSetTab('portal')">Portal</button><button class="${tpTab === 'app' ? 'on' : ''}" onclick="tpSetTab('app')">Router App</button></div>
     <div class="tfa-c-sec"><div class="tfa-c-label">正常流程（從頭開始）</div><div class="tfa-c-events">${list.filter(([p]) => !TP_FORK_SHORT[p[0]]).map(([p, i]) => pb(p, i)).join('')}</div></div>
-    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">社群登入（Apple／Google／Facebook）只在 Router App；Portal 僅限 ASUS VIP 帳號，一定有 Email，直接寄驗證信，不需要先綁定。</div>' : ''}</div>
+    <div class="tfa-c-sec"><div class="tfa-c-label">異常流程（自動跑到出問題的那一步）</div><div class="tfa-c-events">${abn.map(([p, i]) => pb(p, i)).join('')}</div>${tpTab === 'portal' ? '<div class="tfa-c-note" style="margin-top:6px;">社群登入（Apple／Google／Facebook）只在 Router App；Portal 僅限 ASUS 帳號，但信箱可能是社群帶來的亂碼，看 A3。</div>' : ''}</div>
     ${cur && cur[5] ? `<div class="tfa-c-note" style="margin-top:8px;">路徑：${cur[5]}</div>` : ''}`;
     })()}
     <div class="tfa-c-sec"><details><summary>進階條件</summary>
@@ -9489,6 +9615,16 @@ const TP_PAGES = [
   ['5_059', 'rc-no-auth', '換發驗證器：找不到驗證器，推薦去商店下載', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); tpNoAuthSheet(); })],
   ['5_056', 'done-recover', '已換發新的驗證器（不設等待期），換發通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGo('done'); })],
   ['5_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); })],
+  ['5_076', 'eb-reauth', 'Portal：更改綁定信箱前重新登入（雙因已開啟才需要）', () => tpJump({ tfaOn:true }, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'ok', old:TP_EMAIL }; tpGo('eb-reauth'); })],
+  ['5_077', 'eb-input', 'Portal：開啟雙因時信箱不能用，先填新信箱（Figma「Verify your Account」）', () => tpJump({ emailBad:true }, 'portal', () => { tp.mail = { purpose:'enable', draft:'', res:'ok', old:TP_BAD_EMAIL }; tpGo('eb-input'); })],
+  ['5_078', 'eb-input-acc', 'Portal：Account「更改綁定信箱」填新信箱', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'', res:'ok', old:TP_EMAIL }; tpGo('eb-input'); })],
+  ['5_079', 'eb-sent', 'Portal：已寄出驗證信（連結 24 小時內有效）', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'ok', old:TP_EMAIL }; tpGo('eb-sent'); })],
+  ['5_080', 'eb-wait', 'Portal：等待信箱驗證（示範：模擬信件，點「驗證信箱」）', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'ok', old:TP_EMAIL }; tpGo('eb-wait'); })],
+  ['5_081', 'eb-res-ok', 'Portal：信箱驗證成功', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'ok', old:TP_EMAIL }; tpGo('eb-res'); })],
+  ['5_082', 'eb-res-expired', 'Portal：驗證連結已過期', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'expired', old:TP_EMAIL }; tpGo('eb-res'); })],
+  ['5_083', 'eb-res-mismatch', 'Portal：信箱驗證不一致', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'mismatch', old:TP_EMAIL }; tpGo('eb-res'); })],
+  ['5_084', 'eb-res-used', 'Portal：信箱已被綁過', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'used', old:TP_EMAIL }; tpGo('eb-res'); })],
+  ['5_085', 'eb-res-illegal', 'Portal：非合法使用者', () => tpJump({}, 'portal', () => { tp.mail = { purpose:'account', draft:'ann123@gmail.com', res:'illegal', old:TP_EMAIL }; tpGo('eb-res'); })],
   ['5_075', 'portal-no-auth', 'Portal：還沒有驗證器（QR 頁的小字連結）→ 先下載 Google／Microsoft Authenticator，附商店 QR 碼，裝好回 5_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
   ['5_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
 ];
