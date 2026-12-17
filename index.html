@@ -8744,11 +8744,15 @@ function tpExit() { if (tp.origin === 'portal') tpPortalClose(); else tpGo('app-
 function tpOpenFromAccount() { closeAccountPanel(); if (tp.origin === 'portal') { if (tpCond.tfaOn) tpGo('manage'); else tpStartEnable(); } else tpGo('sec-home'); }
 // Portal：重設管理員密碼的入口在 Site List 右側面板的 Settings（針對這一台路由器），不在 Account
 function tpRsFromSiteDetail() {
-  // 非 TOTP 流程：沿用原本的「Email 驗證 → 建立新帳密」重設流程
-  if (!document.body.classList.contains('tp-portal')) { if (routerCredentialsPending) openRouterResetEmailMock(); else openResetRouterCredentialsPopup(); return; }
   const name = document.getElementById('site-detail-name').textContent;
   const mac = document.getElementById('site-detail-mac').textContent;
   closeSiteDetail();
+  // 其他流程（1～4）也一律走雙因：切到 5_TOTP 的 Portal，並視為這個帳號已開啟雙因（沒開的情境看 C4）
+  if (!(typeof tp !== 'undefined' && tp && document.body.classList.contains('tp-portal'))) {
+    const sel = document.getElementById('demo-flow-select'); if (sel) sel.value = 'totp';
+    switchDemoFlow('totp');
+    tpCond.tfaOn = true; tpRenderControls();
+  }
   tp.routerCustom = { name, mac: mac.split(':').slice(-3).join(':') };
   tpRsStart();
 }
