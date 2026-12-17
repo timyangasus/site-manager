@@ -9194,7 +9194,7 @@ const TP_FORK_SHORT = {
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
 };
 const TP_FORK_LONG = {
-  C2:'已帶到起點：Site List 右側面板的 Settings。點最下面的「重設路由器管理員密碼」開始，之後可自己往下操作。',
+  C2:'已從 Site List 右側面板 Settings 點進「重設路由器管理員密碼」，停在「重新登入 ASUS 帳號」。之後輸入密碼、設新密碼、輸入 6 碼，可自己往下操作。',
   C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
@@ -9308,7 +9308,7 @@ function tpPlaySteps(key) {
     D1: [...preR, ...reset('wrong')],
     D2: [...preR, ...reset('wrong')],
     D4: [...preR, ...reset('right')],
-    C2: app ? [] : portalRs(null).slice(0, 2),   // 只帶到 Settings 分頁，由使用者自己點「重設路由器管理員密碼」
+    C2: app ? [] : portalRs(tpOn('rs-reauth')),   // Site List 點路由器 → Settings → 點「重設路由器管理員密碼」，停在重新登入頁
     C4: app ? [...preR] : portalRs(tpOn('rs-need-2fa')),
     D5: [...preR, ...reset('wrong')],
     D6: [...preR, ...reset('wrong')],
