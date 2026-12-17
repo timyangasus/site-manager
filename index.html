@@ -1588,7 +1588,7 @@ body {
 
 /* Right-hand column over the banner photo: headline copy + the sign-in card. */
 .login-right-col {
-  position: absolute; right: 64px; top: 50%; transform: translateY(-50%); z-index: 1;
+  position: absolute; right: max(64px, 8vw); top: 50%; transform: translateY(-50%); z-index: 1;   /* 往左移一些，離開右邊緣 */
   width: 440px; max-height: calc(100% - 24px); overflow-y: auto;
   display: flex; flex-direction: column; gap: 26px;
   scrollbar-width: none;
