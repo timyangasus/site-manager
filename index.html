@@ -8493,7 +8493,6 @@ const TP_SCREENS = {
       ${tpHero('mail', 'blue')}
       <div class="tfa-h">${acc ? '更改綁定信箱' : '先完成信箱綁定'}</div>
       <div class="tfa-p">${acc ? `目前綁定：<b>${tpEsc(tp.mail.old)}</b>。請輸入新的電子郵件，我們將寄發驗證信件。` : '您尚未完成信箱綁定，您的帳號需先完成電子郵件綁定，請輸入您的電子郵件，我們將寄發驗證信件。'}</div>
-      ${tpCond.emailBad ? '<div class="tfa-banner info">目前綁定的信箱無法收信，請改綁一個可用的信箱。</div>' : ''}
       <div class="tfa-field-label">Email</div>
       <input class="tfa-field" id="tp-eb-email" type="email" autocomplete="off" oninput="this.dataset.touched=1">
       <div class="tfa-err" id="tp-eb-err"></div>`,
