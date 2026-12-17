@@ -8263,7 +8263,7 @@ const TP_SCREENS = {
         <div class="tfa-p">${rc ? '舊的驗證器已失效，之後請用新的驗證器取得 6 碼。' : '之後忘記路由器管理員密碼，可以用驗證器上的 6 碼自行重設。'}</div>
         ${!rc && tp.emailNew ? `<div class="tp-ok-badge" style="justify-content:center;font-size:14px;">${tpCheckIc(20)}Email ${tpMaskedEmail()} 已綁定</div>` : ''}
       </div>`,
-      footer: tpBtn('完成', 'tpExit()') + tpBtn('重設路由器管理員密碼', 'tpRsStart()', 'text') });
+      footer: tpBtn('完成', 'tpExit()') });
   },
   'off-done'() {
     return tpPage({ left:'close', onLeft:'tpExit()', body:`
