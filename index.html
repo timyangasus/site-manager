@@ -1068,6 +1068,7 @@ body {
 }
 .site-detail-tab:hover { color: #1a1a1a; }
 .site-detail-tab.active { color: #1565C0; border-bottom-color: #1565C0; }
+.site-detail-tab .sd-tab-ic { vertical-align:-3px; margin-right:6px; }
 .site-detail-tab-content.hidden { display: none; }
 .settings-row-action-btn {
   height: 30px; padding: 0 16px; border-radius: 6px; flex-shrink: 0;
@@ -4098,8 +4099,8 @@ body {
         <div class="site-detail-status" id="site-detail-status"></div>
 
         <div class="site-detail-tabs">
-          <button class="site-detail-tab active" id="site-detail-tab-info-btn" onclick="siteDetailShowTab('info')">Information</button>
-          <button class="site-detail-tab" id="site-detail-tab-settings-btn" onclick="siteDetailShowTab('settings')">Settings</button>
+          <button class="site-detail-tab active" id="site-detail-tab-info-btn" onclick="siteDetailShowTab('info')"><svg class="sd-tab-ic" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></svg>Information</button>
+          <button class="site-detail-tab" id="site-detail-tab-settings-btn" onclick="siteDetailShowTab('settings')"><svg class="sd-tab-ic" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Settings</button>
         </div>
 
         <div class="site-detail-tab-content" id="site-detail-tab-info">
@@ -4135,11 +4136,6 @@ body {
             <button class="settings-row-action-btn" id="router-credentials-reset-btn" onclick="event.stopPropagation(); openResetRouterCredentialsPopup();">Reset</button>
           </div>
           <div class="account-rows sd-act-list" id="sd-act-list">
-            <a class="account-row sd-act-reset" href="#" onclick="tpRsFromSiteDetail(); return false;">
-              <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-              <span class="acc-lbl">重設路由器管理員密碼</span>
-              <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
             <a class="account-row sd-act-reboot" href="#" onclick="siteDetailAct('reboot'); return false;">
               <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.6-5.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span class="acc-lbl">重啟</span>
@@ -4148,6 +4144,11 @@ body {
             <a class="account-row sd-act-fw" href="#" onclick="siteDetailAct('firmware'); return false;">
               <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 16V9M9 11.5L12 8.5l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <span class="acc-lbl">韌體更新</span>
+              <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="account-row sd-act-reset" href="#" onclick="tpRsFromSiteDetail(); return false;">
+              <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="acc-lbl">重設路由器管理員密碼</span>
               <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
           </div>
