@@ -8991,14 +8991,15 @@ function tpPortalBackToScan() { tp.qrAsked = false; tp.qrPhone = false; tpGo('qr
 function tpPortalScanRun(has) {
   const run = ++tpAutoId, live = () => run === tpAutoId && tp && tp.origin === 'portal' && tp.screen === 'qr';
   const sh = document.getElementById('tfa-sheet'); if (!sh) return;
-  tp.autoTap = false; tp.qrPhone = true; tpPhoneVis();   // 手機這時才從右邊滑進來
+  tp.autoTap = false;
+  // 沒有驗證器：手機不用出現（沒有 App 可掃），只提示使用者點 QR 頁上的「還沒有驗證器？」去下載
+  if (!has) { tp.qrPhone = false; tpPhoneVis(); tpLater(() => { const l = document.getElementById('tp-no-auth-link'); if (live() && l) l.classList.add('tp-pulse'); }, 500); return; }
+  tp.qrPhone = true; tpPhoneVis();   // 有驗證器：手機這時才從右邊滑進來
   sh.innerHTML = `<div class="tp-sheet-full tp-cam" id="tp-cam"><div class="tp-cam-top">相機</div>
     <div class="tp-cam-screen">${tfaQrSvg(tp.pending)}</div>
     <div class="tp-cam-frame"><i></i><i></i><i></i><i></i><b class="tp-cam-line"></b></div>
     ${has ? '<div class="tp-cam-chip">開啟「Authenticator」<small>otpauth://totp/ASUS…</small></div>' : ''}</div>`;
   sh.classList.add('show');
-  // 沒有驗證器：手機沒有 App 可開，相機畫面就一直停在掃描；Portal 無從得知，只能靠 QR 頁上的「還沒有驗證器？」
-  if (!has) { tpLater(() => { const l = document.getElementById('tp-no-auth-link'); if (live() && l) l.classList.add('tp-pulse'); }, 3200); return; }
   tpLater(() => { if (!live()) return; const c = document.getElementById('tp-cam'); if (c) c.classList.add('found'); }, 1900);
   tpLater(() => {
     if (!live()) return;
