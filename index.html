@@ -8612,6 +8612,7 @@ function tpSig(screen) {
   return 'tp:' + s;
 }
 function tpGo(screen) {
+  if (screen === 'sec-home' && tp.origin === 'portal') { tpPortalClose(); return; }   // Portal 沒有「雙因驗證」中介頁：返回／關閉＝關掉對話框
   tpPlayClearBubble(); tpAuthDecisionClose();
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; tp.enterFresh = true; } else tp.enterFresh = false;   // Portal：6 碼頁要按「取得驗證碼」手機才出現
@@ -8699,7 +8700,8 @@ function tpPortalClose() {
   tp.screen = 'portal-idle'; tpPhoneVis(); markCurrentPage('tp:portal-idle'); tpRenderControls();
 }
 function tpExit() { if (tp.origin === 'portal') tpPortalClose(); else tpGo('app-account'); }
-function tpOpenFromAccount() { closeAccountPanel(); tpGo('sec-home'); }
+// Portal：Account 面板點「雙因驗證」→ 沒開就直接去重新登入，開了就直接進管理（不經過中介頁）
+function tpOpenFromAccount() { closeAccountPanel(); if (tp.origin === 'portal') { if (tpCond.tfaOn) tpGo('manage'); else tpStartEnable(); } else tpGo('sec-home'); }
 function tpRsFromAccount() { closeAccountPanel(); tpRsStart(); }
 // 同一個畫面重畫（步驟動畫用），不重置計時器
 function tpRepaint() {
@@ -9229,7 +9231,7 @@ function tpPlaySteps(key) {
   ] : [
     ...(tpCond.tfaOn ? [] : [{ cap:'先關掉進入時的提示（稍後再說）', tap:'t:稍後再說', optional:true, pre:1400 }]),
     { cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') },
-    { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn('sec-home') },
+    { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn(tpCond.tfaOn ? 'manage' : 'en-reauth') },   // Portal 沒有中介頁，直接進管理／重新登入
   ];
   // 重設密碼：Portal 的入口在 Account 面板（「重設路由器管理員密碼」），不是雙因驗證頁
   const preR = app ? pre : pre.slice(0, -1);
@@ -9261,12 +9263,12 @@ function tpPlaySteps(key) {
     D5: [...preR, ...reset('wrong')],
     D6: [...preR, ...reset('wrong')],
     D7: [...preR, ...reset('right')],
-    E3: [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
-    F2: [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-code'),
+    E3: [...pre, ...(app ? [{ cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }] : []), { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
+    F2: [...pre, ...(app ? [{ cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }] : []), ...reauth('em-code'),
          { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
          { cap:'點「驗證」', tap:'t:驗證', until:() => tp.codeErr, post:300 }],
-    E:  [...pre, { cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }, { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
-    F:  [...pre, { cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }, ...reauth('em-code'),
+    E:  [...pre, ...(app ? [{ cap:'點「管理驗證器」', tap:'t:管理驗證器', until:tpOn('manage') }] : []), { cap:'點「拿不到驗證碼？」', tap:'t:拿不到驗證碼？', until:tpOn('rc-choose') }],
+    F:  [...pre, ...(app ? [{ cap:'點「開啟雙因驗證」', tap:'t:開啟雙因驗證', until:tpOn('en-reauth') }] : []), ...reauth('em-code'),
          { cap:'信箱收到驗證碼，自動填入（最後一碼故意打錯）', pre:300, until:() => { const e = document.getElementById('tp-code-input'); return e && e.value.length === 6; } },
          { cap:'點「驗證」', tap:'t:驗證', until:() => tp.codeErr, post:300 }],
   };
@@ -9439,7 +9441,6 @@ const TP_PAGES = [
   ['5_056', 'done-recover', '已換發新的驗證器（不設等待期），換發通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGo('done'); })],
   ['5_074', 'portal-prompt', 'Portal：進入時先問要不要開啟雙因驗證（立即設定／稍後再說）', () => tpJump({}, 'portal', () => tpGo('portal-prompt'))],
   ['5_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
-  ['5_073', 'sec-home@p', 'Portal：雙因驗證頁（從 Account 面板進入）', () => tpJump({}, 'portal', () => tpOpenFromAccount())],
   ['5_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tp.noAsk = true; tp.qrPhone = true; tpGo('qr'); })],
   ['5_075', 'portal-no-auth', 'Portal：還沒有驗證器（QR 頁的小字連結）→ 先下載 Google／Microsoft Authenticator，附商店 QR 碼，裝好回 5_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
   ['5_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
