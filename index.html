@@ -8688,7 +8688,9 @@ function tpPortalPaint(html, keepScroll) {
   const card = document.getElementById('tfa-web-card'), ov = document.getElementById('tfa-web-overlay');
   const top = card.scrollTop;
   card.className = 'tfa-web-card tp-webcard' + (tp && tp.screen === 'portal-prompt' ? ' tp-small' : '');
-  card.innerHTML = `<button class="tfa-web-close" onclick="tpPortalClose()">&times;</button>${html}`;
+  // 「先下載驗證器」只是 QR 頁上的小彈窗：按 × 回上一頁（QR 頁），不是整個流程關掉
+  const xAct = tp && tp.screen === 'portal-no-auth' ? "tpGo('qr')" : 'tpPortalClose()';
+  card.innerHTML = `<button class="tfa-web-close" onclick="${xAct}">&times;</button>${html}`;
   card.scrollTop = keepScroll ? top : 0;
   ov.classList.add('show');
 }
