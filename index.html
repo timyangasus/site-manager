@@ -9194,6 +9194,7 @@ const TP_FORK_SHORT = {
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
 };
 const TP_FORK_LONG = {
+  C2:'已帶到起點：Site List 右側面板的 Settings。點最下面的「重設路由器管理員密碼」開始，之後可自己往下操作。',
   C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
@@ -9307,6 +9308,7 @@ function tpPlaySteps(key) {
     D1: [...preR, ...reset('wrong')],
     D2: [...preR, ...reset('wrong')],
     D4: [...preR, ...reset('right')],
+    C2: app ? [] : portalRs(null).slice(0, 2),   // 只帶到 Settings 分頁，由使用者自己點「重設路由器管理員密碼」
     C4: app ? [...preR] : portalRs(tpOn('rs-need-2fa')),
     D5: [...preR, ...reset('wrong')],
     D6: [...preR, ...reset('wrong')],
@@ -9368,7 +9370,7 @@ function tpPlayCard() {
   const n = P.steps.length, idx = TP_PRESETS.findIndex(p => p[0] === P.key);
   const btn = (t, f) => `<button class="tfa-c-btn" onclick="${f}">${t}</button>`;
   if (P.state === 'run') return `<div class="tp-c-play"><div class="tp-c-play-h">▶ 自動示範 ${P.key}　步驟 ${P.i + 1}／${n}</div><div class="tp-c-play-cap">${P.steps[P.i].cap}</div><div class="tp-c-bar"><i style="width:${Math.round((P.i + 1) / n * 100)}%"></i></div><div class="tfa-c-grid">${btn(P.paused ? '▶ 繼續' : '⏸ 暫停', 'tpPlayPause()')}${btn('✋ 我自己來', 'tpPlayStop(false);tpRenderControls()')}</div></div>`;
-  if (P.state === 'done') return `<div class="tp-c-play done"><div class="tp-c-play-h">⚑ 已停在分岔點（${P.key}）</div><div class="tp-c-play-cap">${TP_FORK_LONG[P.key]}</div><div class="tfa-c-grid">${btn('↻ 重播', `tpApplyPreset(${idx})`)}${btn('收起', 'tpPlay=null;tpPlayClearBubble();tpRenderControls()')}</div></div>`;
+  if (P.state === 'done') return `<div class="tp-c-play done"><div class="tp-c-play-h">⚑ ${TP_FORK_SHORT[P.key] ? '已停在分岔點' : '已帶到起點'}（${P.key}）</div><div class="tp-c-play-cap">${TP_FORK_LONG[P.key]}</div><div class="tfa-c-grid">${btn('↻ 重播', `tpApplyPreset(${idx})`)}${btn('收起', 'tpPlay=null;tpPlayClearBubble();tpRenderControls()')}</div></div>`;
   return `<div class="tp-c-play"><div class="tp-c-play-h">■ 自動示範已停止（${P.key}）</div><div class="tp-c-play-cap">你已接手；要看分岔點請重播。</div><div class="tfa-c-grid">${btn('↻ 重播', `tpApplyPreset(${idx})`)}${btn('收起', 'tpPlay=null;tpRenderControls()')}</div></div>`;
 }
 document.addEventListener('pointerdown', e => {
