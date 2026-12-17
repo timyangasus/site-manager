@@ -8616,6 +8616,7 @@ function tpGo(screen) {
   tpPlayClearBubble(); tpAuthDecisionClose();
   tpTimers.forEach(clearTimeout); tpTimers = []; tpStopChart();
   if (tp.screen && tp.screen !== screen) { tp.screenFrom = tp.screen; tp.codePhone = false; tp.enterFresh = true; } else tp.enterFresh = false;   // Portal：6 碼頁要按「取得驗證碼」手機才出現
+  if (screen === 'qr' && tp.screen !== 'qr') { tp.qrAsked = false; tp.qrPhone = false; }   // 每次從別頁切回「加入驗證器」都重新問「有沒有驗證器」，手機先收起
   tp.screen = screen;
   if (!['totp-confirm', 'mg-code', 'rs-form'].includes(screen)) tp.totpErr = '';
   tpCloseAuth(true);
