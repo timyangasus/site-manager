@@ -8011,7 +8011,7 @@ function tpNew(origin) {
   return {
     origin, screen:'', flow:'enable', action:'reissue',
     secret: tpCond.tfaOn ? tpMakeSecret() : '', authAdded: !!tpCond.tfaOn, pending:'', pendingAdded:false, qrLeft:600,
-    mail:{ purpose:'enable', draft:'', res:'ok', old:'' },
+    mail:{ purpose:'enable', draft:'', res:'ok', old:'' }, appleAcct: !!tpCond.emailBad,   // 帳號原本是 Apple 登入（A3）：Account 圖示顯示 Apple，信箱改綁後仍是
     used:[], fails:0, email: tpCond.hasEmail ? TP_EMAIL : '', emailNew:false,
     code:'', codePurpose:'', codeExpired:false, codeTries:0, resendLeft:0, codeErr:'', demoWrongCode:false,
     router:0, deny:'', rsPass:'Home2026bt10', rsPass2:'Home2026bt10', rsErr:'', totpErr:'', authOpen:false,
@@ -8669,6 +8669,13 @@ function tpSyncAccountLink() {
   const st = document.getElementById('acc-tfa-status');
   const on = document.body.classList.contains('tp-portal') && !!tpCond.tfaOn;   // 只有 5_TOTP 的 Portal 才有雙因狀態，其他流程一律「未開啟」，不帶上次測試殘留
   if (st) { st.textContent = on ? '✓ 已開啟' : '未開啟'; st.classList.toggle('on', on); }
+  // 帳號原本是 Apple 登入（A3）：右上角與 Account 面板的頭像換成 Apple 圖示，其餘流程維持 ASUS
+  const apple = document.body.classList.contains('tp-portal') && !!(tp && tp.appleAcct);
+  const appleUri = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#eceef2"/><g transform="translate(5 5) scale(.58)">${tpApple(24).replace(/<svg[^>]*>|<\/svg>/g, '')}</g></svg>`);
+  document.querySelectorAll('.topbar-btn[title="Account"] > img, #account-panel .account-avatar > img').forEach(img => {
+    if (!img.dataset.orig) img.dataset.orig = img.src;
+    img.src = apple ? appleUri : img.dataset.orig;
+  });
   const em = document.querySelector('#account-panel .account-email');
   if (em) { em.textContent = document.body.classList.contains('tp-portal') ? tpAcctEmail() : 'asus123@gmail.com'; em.classList.toggle('bad', document.body.classList.contains('tp-portal') && !!tpCond.emailBad); }
   const b = document.querySelector('.topbar-btn[title="Account"] .tp-dot'); if (b) b.remove();   // Portal 不再有「稍後再說」紅點
@@ -8871,6 +8878,7 @@ function tpTeardown() {
   const n = document.getElementById('tfa-notif'); if (n) n.classList.remove('show');
   const s = document.getElementById('tfa-sheet'); if (s) { s.classList.remove('show'); s.innerHTML = ''; }
   document.body.classList.remove('tp-portal');
+  tpSyncAccountLink();   // 離開 5_TOTP：頭像、信箱、雙因狀態還原成一般樣子
   const stg = document.getElementById('tfa-stage'); if (stg) stg.classList.remove('phone-on');
   const acb = document.querySelector('.topbar-btn[title="Account"] .tp-dot'); if (acb) acb.remove();
   const ov = document.getElementById('tfa-web-overlay'); if (ov) ov.classList.remove('show');
@@ -9509,6 +9517,7 @@ function tpSetCond(k, raw) {
   tpCond[k] = o[0]; tpActivePreset = '';
   if (k === 'tfaOn') { tp.secret = o[0] ? (tp.secret || tpMakeSecret()) : ''; tp.authAdded = !!o[0]; }
   if (k === 'hasEmail') tp.email = o[0] ? TP_EMAIL : '';
+  if (k === 'emailBad' && o[0]) tp.appleAcct = true;
   if (k === 'provider') { tpCond.hasEmail = o[0] === 'google'; tp.email = tpCond.hasEmail ? TP_EMAIL : ''; }
   tpRenderControls();
 }
