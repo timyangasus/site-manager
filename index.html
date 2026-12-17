@@ -8056,7 +8056,7 @@ function tpCodeBox(id, err) {
 // 要輸入「驗證器 6 碼」的畫面：6 格下面放「取得驗證碼」，再下面是「拿不到驗證碼？」
 function tpGetCodeBlock() {
   // Portal 沒有「取得驗證碼」：網頁叫不動手機上的驗證器（6 碼是手機自己算的）；按「下一步」後才出現 6 格輸入與手機，上面只放提示
-  if (tp.origin === 'portal') return `<div class="tp-getcode">${tpPhoneHintHtml()}
+  if (tp.origin === 'portal') return `<div class="tp-getcode">
       <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
   return `<div class="tp-getcode"><button class="tp-getcode-btn" onclick="tpGetCode()">取得驗證碼</button>
       <button class="tfa-forgot tp-getcode-link" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`;
@@ -8328,6 +8328,7 @@ const TP_SCREENS = {
       <div class="tfa-p">${tp.mgSkipped ? '剛剛已確認過你的身分，10 分鐘內不用再輸入密碼。' : ''}請打開驗證器 App，輸入 ASUS 的 6 位數。</div>
       ${tpPortalStage1() ? '' : `<div class="tp-codecard">
         <div class="tfa-field-label">驗證器 6 碼</div>
+        ${tp.origin === 'portal' ? tpPhoneHintHtml() : ''}
         ${tpCodeBox('tp-code', tp.totpErr)}
         <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
         ${tpGetCodeBlock()}
@@ -8385,6 +8386,7 @@ const TP_SCREENS = {
       <div class="tfa-err" id="tp-rs-err">${tp.rsErr}</div>
       ${tpPortalStage1() ? '' : `<div class="tp-codecard">
         <div class="tfa-field-label">驗證器 6 碼（打開驗證器 App 查看）</div>
+        ${tp.origin === 'portal' ? tpPhoneHintHtml() : ''}
         ${tpCodeBox('tp-code', tp.totpErr)}
         <div class="tfa-err" id="tp-code-err">${tp.totpErr}</div>
         ${tpGetCodeBlock()}
