@@ -8668,7 +8668,8 @@ function tpPhoneVis() {
 }
 function tpSyncAccountLink() {
   const st = document.getElementById('acc-tfa-status');
-  if (st) { st.textContent = tpCond.tfaOn ? '✓ 已開啟' : '未開啟'; st.classList.toggle('on', !!tpCond.tfaOn); }
+  const on = document.body.classList.contains('tp-portal') && !!tpCond.tfaOn;   // 只有 5_TOTP 的 Portal 才有雙因狀態，其他流程一律「未開啟」，不帶上次測試殘留
+  if (st) { st.textContent = on ? '✓ 已開啟' : '未開啟'; st.classList.toggle('on', on); }
   const em = document.querySelector('#account-panel .account-email');
   if (em) { em.textContent = document.body.classList.contains('tp-portal') ? tpAcctEmail() : 'asus123@gmail.com'; em.classList.toggle('bad', document.body.classList.contains('tp-portal') && !!tpCond.emailBad); }
   const b = document.querySelector('.topbar-btn[title="Account"] .tp-dot'); if (b) b.remove();   // Portal 不再有「稍後再說」紅點
