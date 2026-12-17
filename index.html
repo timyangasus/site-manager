@@ -8751,7 +8751,8 @@ function tpRsFromSiteDetail() {
   if (!(typeof tp !== 'undefined' && tp && document.body.classList.contains('tp-portal'))) {
     const sel = document.getElementById('demo-flow-select'); if (sel) sel.value = 'totp';
     switchDemoFlow('totp');
-    tpCond.tfaOn = true; tpRenderControls();
+    tpCond.tfaOn = true; tp.secret = tp.secret || tpMakeSecret(); tp.authAdded = true;   // 手機驗證器裡要有這個帳號的密鑰，6 碼才算得出來
+    tpRenderPhone(); tpRenderControls();
   }
   tp.routerCustom = { name, mac: mac.split(':').slice(-3).join(':') };
   tpRsStart();
