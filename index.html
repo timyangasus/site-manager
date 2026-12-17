@@ -8071,7 +8071,7 @@ function tpAccountConfirm(id) {
     <div class="tfa-err" id="${id}-err"></div>`;
   return `<div class="tfa-device" style="margin-bottom:4px;">
       <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
-      <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">ASUS 帳號</div></div></div>
+      <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">${tpCond.emailBad ? 'Apple 帳號' : 'ASUS 帳號'}</div></div></div>
     <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>ASUS 帳號密碼</span><button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button></div>
     ${tpPw(id, 'ASUS 帳號密碼', '')}
     <div class="tfa-err" id="${id}-err"></div>`;
