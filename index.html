@@ -8814,6 +8814,7 @@ function tpAfter(screen) {
   }
   if (screen === 'qr' && tp.origin === 'portal' && !tp.qrAsked && !tp.noAsk) { tp.qrAsked = true; tpLater(tpAutoAdd, 700); }   // Portal 進 QR 頁：DEMO 判斷「手機有沒有驗證器」
   if (screen === 'mg-code' && tp.origin === 'portal' && !(tpPlay && tpPlay.state === 'run')) tpLater(() => { if (tp.screen === 'mg-code') tpFetchCode(); }, 1400);   // 示範：6 碼自動填入（也可自己輸入）
+  if (screen === 'totp-confirm' && tp.origin === 'portal' && tp.pending && !tp.pendingAdded && !(tpPlay && tpPlay.state === 'run')) tpLater(() => { if (tp.screen === 'totp-confirm') { const el = document.getElementById('tp-code-input'); if (el && !el.value) tpFetchCode(); } }, 1400);   // 沒掃 QR 直接按下一步：自己補上驗證器並帶入 6 碼，不卡流程
   if (screen === 'rs-verify') tpRunVerify();
   if (screen === 'login-wait') tpLater(() => { if (tp.screen === 'login-wait') tpGo('login-bind'); }, 1800);
   if (screen === 'app-home') {
@@ -9236,6 +9237,8 @@ function tpAddAuthRun() {
 }
 // 「從驗證器取得」：叫出驗證器 → 點 6 碼 → 回到原頁並逐格填入（不自動送出；已輸入的欄位保留）
 function tpFetchCode() {
+  // 示範不卡關：沒掃 QR 就直接來要 6 碼時，視為手機已經加入驗證器（否則手機沒有 ASUS 那一列，永遠拿不到 6 碼）
+  if (!tpAuthEntries().length) { if (tp.pending && !tp.pendingAdded) tp.pendingAdded = true; else if (tp.secret && !tp.authAdded) tp.authAdded = true; if (tp.origin === 'portal') tpRenderPhone(); }
   const ents = tpAuthEntries();
   if (!ents.length) return tpToast('尚未加入驗證器');
   const target = ents[ents.length - 1].secret, run = ++tpAutoId, scr = tp.screen, portal = tp.origin === 'portal';
