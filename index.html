@@ -8316,14 +8316,6 @@ const TP_SCREENS = {
       ${row('Google Authenticator', tpGIc)}${row('Microsoft Authenticator', tpMIc)}</div>
       <div class="tfa-footer">${tpBtn('已安裝，回去掃描', 'tpPortalBackToScan()')}</div></div>`;
   },
-  // 5_074 Portal 進入時先問要不要開啟雙因（和 Router App 第一次進入的 sheet 相同）
-  'portal-prompt'() {
-    return `<div class="tfa-app"><div class="tfa-body" style="padding-top:22px;">
-      <div class="tfa-hero tfa-hero-blue" style="margin:0 auto 12px;">${tfaI.key}</div>
-      <div class="tfa-h" style="text-align:center;margin-top:0;">開啟雙因驗證</div>
-      <div class="tfa-p" style="text-align:center;">忘記路由器密碼時，可以用驗證器的 6 碼自己重設，不必恢復原廠。</div></div>
-      <div class="tfa-footer">${tpBtn('立即設定', 'tpStartEnable()')}${tpBtn('稍後再說', 'tpPortalClose()', 'text')}</div></div>`;
-  },
   // ── 重設路由器管理員密碼 ──
   'rs-need-2fa'() {
     return tpPage({ onLeft:"tpGo('sec-home')", title:'重設管理員密碼', body:`
@@ -8687,7 +8679,7 @@ function tpAfter(screen) {
 function tpPortalPaint(html, keepScroll) {
   const card = document.getElementById('tfa-web-card'), ov = document.getElementById('tfa-web-overlay');
   const top = card.scrollTop;
-  card.className = 'tfa-web-card tp-webcard' + (tp && tp.screen === 'portal-prompt' ? ' tp-small' : '');
+  card.className = 'tfa-web-card tp-webcard';
   // 「先下載驗證器」只是 QR 頁上的小彈窗：按 × 回上一頁（QR 頁），不是整個流程關掉
   const xAct = tp && tp.screen === 'portal-no-auth' ? "tpGo('qr')" : 'tpPortalClose()';
   card.innerHTML = `<button class="tfa-web-close" onclick="${xAct}">&times;</button>${html}`;
@@ -8697,7 +8689,6 @@ function tpPortalPaint(html, keepScroll) {
 function tpPortalClose() {
   document.getElementById('tfa-web-overlay').classList.remove('show');
   if (!tp) return;
-  if (tp.screen === 'portal-prompt' && !tpCond.tfaOn) tp.sheetLater = true;   // 按「稍後」或關閉：右上角 Account 加紅點
   tpTimers.forEach(clearTimeout); tpTimers = [];
   tp.screen = 'portal-idle'; tpPhoneVis(); markCurrentPage('tp:portal-idle'); tpRenderControls();
 }
@@ -9137,7 +9128,6 @@ function tpApplyPreset(i) {
   tpCond = Object.assign({}, TP_COND_DEFAULT, cond);
   tpStart(origin);
   if (after) after();
-  if (origin === 'portal' && !tpCond.tfaOn) tpLater(() => { if (tp && tp.screen === 'portal-idle') tpGo('portal-prompt'); }, 800);   // 進入 Portal 先問要不要開啟雙因
   tpPlayStart(key);
 }
 // ── 異常情境：從首頁自動跑到分岔點停下來 ──────────────────────────────────────
@@ -9229,7 +9219,6 @@ function tpPlaySteps(key) {
     { cap:'點帳號列', tap:`c:[onclick*="tpGo('app-account')"]`, until:tpOn('app-account') },
     { cap:'點 Two-step verification', tap:`c:[onclick*="tpGo('sec-home')"]`, until:tpOn('sec-home') },
   ] : [
-    ...(tpCond.tfaOn ? [] : [{ cap:'先關掉進入時的提示（稍後再說）', tap:'t:稍後再說', optional:true, pre:1400 }]),
     { cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') },
     { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn(tpCond.tfaOn ? 'manage' : 'en-reauth') },   // Portal 沒有中介頁，直接進管理／重新登入
   ];
@@ -9362,7 +9351,7 @@ function tpRenderControls() {
         <li>開啟雙因：帳號安全 → 開啟 → 重新登入 → 信箱 6 碼 → QR → 驗證器 6 碼。Router App 與 Portal 同一套流程。</li>
         <li>重設密碼：先開啟雙因；重新登入 → 連線（remote login）→ 新密碼 + 6 碼 → 雲端核准才寫入。</li>
         <li>拿不到驗證碼：任何要輸入 6 碼的畫面都有入口；信箱 6 碼重新開啟，不設等待期。</li>
-        <li>Portal 起點：直接用 Site Manager，進入先跳「開啟雙因驗證」對話框，按「稍後再說」右上角 Account 會有紅點；5_TOTP 畫面以對話框浮在上面，只有掃 QR／讀 6 碼時右邊才出現手機（驗證器）；Router App 起點用「切到驗證器 App」。</li>
+        <li>Portal 起點：直接用 Site Manager，進入後不會主動跳提示，要自己從右上角 Account → 雙因驗證進入；5_TOTP 畫面以對話框浮在上面，只有掃 QR／讀 6 碼時右邊才出現手機（驗證器）；Router App 起點用「切到驗證器 App」。</li>
         <li>驗證器 6 碼是示範演算法，只示範規則（30 秒一組、前後各 1 格、用過不再接受）。</li>
       </ol>
       <div class="tfa-c-label" style="margin-top:8px;">待確認的產品決策（spec 標註）</div>
@@ -9437,8 +9426,6 @@ const TP_PAGES = [
   ['5_055', 'rc-totp-confirm', '拿不到驗證碼：輸入新驗證器 6 碼，新密鑰啟用、舊密鑰作廢', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGenPending(); tpAddAuth(true); tpGo('totp-confirm'); })],
   ['5_059', 'rc-no-auth', '換發驗證器：找不到驗證器，推薦去商店下載', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); tpNoAuthSheet(); })],
   ['5_056', 'done-recover', '已換發新的驗證器（不設等待期），換發通知信已寄出', () => tpJump({ tfaOn:true }, 'app', () => { tp.flow = 'recover'; tpGo('done'); })],
-  ['5_074', 'portal-prompt', 'Portal：進入時先問要不要開啟雙因驗證（立即設定／稍後再說）', () => tpJump({}, 'portal', () => tpGo('portal-prompt'))],
-  ['5_070', 'portal-idle', 'Portal（Site Manager）：按「稍後再說」後，右上角 Account 有紅點，點進去 → 雙因驗證', () => tpJump({}, 'portal', () => { tp.sheetLater = true; tpSyncAccountLink(); })],
   ['5_071', 'qr@p', 'Portal：加入驗證器（相機掃 QR 碼，掃不到才展開金鑰；掃描時手機才從右邊出現，選「有驗證器」會自動演示掃描、開啟驗證器、帶入 6 碼）', () => tpJump({ tfaOn:false }, 'portal', () => { tp.flow = 'enable'; tp.action = 'reissue'; tp.email = TP_EMAIL; tpGenPending(); tpGo('qr'); })],
   ['5_075', 'portal-no-auth', 'Portal：還沒有驗證器（QR 頁的小字連結）→ 先下載 Google／Microsoft Authenticator，附商店 QR 碼，裝好回 5_071', () => tpJump({}, 'portal', () => { tp.flow = 'enable'; tp.email = TP_EMAIL; tpGenPending(); tpGo('portal-no-auth'); })],
   ['5_072', 'rs-form@p', 'Portal：經雲端 tunnel，輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'portal', () => tpGo('rs-form'))],
