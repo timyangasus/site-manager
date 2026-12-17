@@ -7945,7 +7945,7 @@ const TP_COND_OPTIONS = {
   hasEmail: { label:'帳號 Email', opts:[[true,'已有（VIP／Google／Apple 等）'],[false,'沒有（需先綁定）']] },
   tfaOn:    { label:'雙因驗證', opts:[[false,'未開啟'],[true,'已開啟']] },
   loginOk:  { label:'重新登入', opts:[[true,'登入成功'],[false,'登入失敗（密碼錯誤）']] },
-  result:   { label:'雲端回應', opts:[['auto','依輸入的 6 碼判斷'],['code_invalid','code_invalid'],['locked','locked'],['ip_mismatch','ip_mismatch（Portal）'],['invalid','invalid'],['timeout','雲端逾時']] },
+  result:   { label:'雲端回應', opts:[['auto','依輸入的 6 碼判斷'],['code_invalid','code_invalid'],['locked','locked'],['invalid','invalid'],['timeout','雲端逾時']] },
 };
 let tpCond = Object.assign({}, TP_COND_DEFAULT);
 let tp = null;
@@ -8396,7 +8396,6 @@ const TP_SCREENS = {
     const d = {
       code_invalid:{ icon:'error', tone:'red', t:'6 碼不正確', p:'請等驗證器更新後，再輸入新的 6 碼。', btn:['重新輸入', "tpGo('rs-form')"] },
       locked:{ icon:'clock', tone:'amber', t:'暫時被鎖定', p:'連續輸入錯誤 5 次，已鎖定 15 分鐘。請 15 分鐘後再試。', btn:['返回', "tpGo('sec-home')"] },
-      ip_mismatch:{ icon:'wifi', tone:'amber', t:'網路位置不一致', p:'請在路由器所在的網路操作，或改用 Router App。', btn:['返回', "tpGo('sec-home')"] },
       invalid:{ icon:'error', tone:'red', t:'驗證未通過', p:'登入已失效，請重新登入。', btn:['重新登入', "tpGo('rs-reauth')"] },
       timeout:{ icon:'clock', tone:'amber', t:'雲端沒有回應', p:'請稍後再試。', btn:['再試一次', "tpGo('rs-form')"] },
     }[tp.deny] || {};
@@ -8901,11 +8900,10 @@ function tpRunVerify() {
   [800, 1600].forEach((ms, i) => tpLater(() => { if (tp.screen !== 'rs-verify') return; tp.vStep = i + 1; tpRepaint(); }, ms));
   tpLater(() => { if (tp.screen !== 'rs-verify') return; const r = tpDecide(); if (r === 'approved') tpGo('rs-done'); else { tp.deny = r; tpGo('rs-denied'); } }, 2500);
 }
-// 雲端回應：approved｜denied（invalid／code_invalid／locked／ip_mismatch）｜逾時
+// 雲端回應：approved｜denied（invalid／code_invalid／locked）｜逾時
 function tpDecide() {
   const f = tpCond.result;
-  if (f === 'ip_mismatch' && tp.origin !== 'portal') { /* 只有 tunnel 入口才比對 WAN IP，App 區網直連不適用 */ }
-  else if (f !== 'auto') return f;
+  if (f !== 'auto') return f;
   if (tp.fails >= 5) return 'locked';
   const r = tpCheck(tp.secret, tp.rsCode);
   if (r.ok) { tp.used.push(r.key); tp.fails = 0; return 'approved'; }
@@ -9428,7 +9426,6 @@ const TP_PAGES = [
   ['5_037', 'rs-done', '管理員密碼已重設，舊登入已清除，核准通知已寄出', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-done'))],
   ['5_040', 'denied-code_invalid', '被拒絕：6 碼不正確（code_invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'code_invalid'; tpGo('rs-denied'); })],
   ['5_041', 'denied-locked', '被拒絕：暫時鎖定／忙線（locked）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'locked'; tpGo('rs-denied'); })],
-  ['5_042', 'denied-ip_mismatch', '被拒絕：Portal 與路由器 WAN IP 不一致（ip_mismatch）', () => tpJump({ tfaOn:true }, 'portal', () => { tp.deny = 'ip_mismatch'; tpGo('rs-denied'); })],
   ['5_043', 'denied-invalid', '被拒絕：驗證未通過（invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'invalid'; tpGo('rs-denied'); })],
   ['5_044', 'denied-timeout', '被拒絕：雲端逾時，新密碼不寫入', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'timeout'; tpGo('rs-denied'); })],
   ['5_057', 'acct-forgot', 'Portal 重新登入時忘記 ASUS 帳號密碼：寄重設連結到帳號信箱', () => tpJump({}, 'portal', () => { tp.screenFrom = 'en-reauth'; tpGo('acct-forgot'); })],
