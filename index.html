@@ -8166,8 +8166,7 @@ const TP_SCREENS = {
     return tpPage({ left:'close', onLeft:'tpExit()', title:'雙因驗證', body:`
       <div class="tfa-h">雙因驗證（TOTP）</div>
       <div class="tfa-p">用驗證器 App 產生 6 碼，忘記管理員密碼時可自行重設。</div>
-      ${on ? `<div class="tp-ok-badge">${tpCheckIc(24)}已開啟</div>`
-           : `<div class="tfa-banner info">尚未開啟</div>`}
+      ${on ? `<div class="tp-ok-badge">${tpCheckIc(24)}已開啟</div>` : ''}
       <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定'}</div></div>`,
       footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
             + (tp.origin === 'portal' ? '' : tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text')) });   // Portal 的入口在右上角 Account 面板，這裡不重複
