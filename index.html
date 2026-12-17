@@ -9118,7 +9118,6 @@ const TP_PRESETS = [
   ['C3', '重設密碼，但未開啟雙因', 'app', {}, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
   ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
-  ['D3', 'WAN IP 不一致（Portal）', 'portal', { tfaOn:true, result:'ip_mismatch' }, null, 'Portal：右上角 Account → 雙因驗證 → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['C4', '重設密碼，但未開啟雙因（Portal）', 'portal', {}, null, 'Portal：右上角 Account → 重設路由器管理員密碼'],
   ['D5', '6 碼錯誤（code_invalid）（Portal）', 'portal', { tfaOn:true, result:'code_invalid' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
   ['D6', '被鎖定（locked）（Portal）', 'portal', { tfaOn:true, result:'locked' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
@@ -9145,7 +9144,7 @@ function tpApplyPreset(i) {
 }
 // ── 異常情境：從首頁自動跑到分岔點停下來 ──────────────────────────────────────
 const TP_FORK_SHORT = {
-  C3:'分岔：沒開雙因就點重設', D1:'分岔：驗證器 6 碼打錯', D2:'分岔：6 碼錯太多次', D3:'分岔：Portal 網路位置不一致',
+  C3:'分岔：沒開雙因就點重設', D1:'分岔：驗證器 6 碼打錯', D2:'分岔：6 碼錯太多次',
   C4:'分岔：沒開雙因就點重設', D5:'分岔：驗證器 6 碼打錯', D6:'分岔：6 碼錯太多次', D7:'分岔：雲端沒有回應',
   E3:'分岔：點「拿不到驗證碼？」', E4:'分岔：同 E3，選「關閉」', F2:'分岔：信箱驗證碼打錯',
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
@@ -9154,7 +9153,6 @@ const TP_FORK_LONG = {
   C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
-  D3:'從 Portal 重設時，雲端會比對網路位置；和路由器所在的網路不一致就會被擋。',
   E3:'在「管理驗證器」點「拿不到驗證碼？」就進到這裡。選「重新開啟」：驗證信箱後換發新驗證器。',
   E4:'同 E3，在這裡改選「關閉雙因驗證」：驗證信箱後直接關閉。',
   F2:'信箱驗證碼輸入錯誤，會顯示錯誤並可再試；錯太多次要重新寄送。',
@@ -9261,7 +9259,6 @@ function tpPlaySteps(key) {
     C3: [...pre, { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-need-2fa') }],
     D1: [...preR, ...reset('wrong')],
     D2: [...preR, ...reset('wrong')],
-    D3: [...preR, ...reset('right')],
     D4: [...preR, ...reset('right')],
     C4: [...preR, { cap:'點「重設路由器管理員密碼」', tap:'.tp-account-link2', until:tpOn('rs-need-2fa') }],
     D5: [...preR, ...reset('wrong')],
@@ -9280,7 +9277,7 @@ function tpPlaySteps(key) {
   return plays[key];
 }
 const TP_FORK_TARGET = {
-  C3:'.tfa-h', D1:'.tfa-h', D2:'.tfa-h', D3:'.tfa-h', D4:'.tfa-h', C4:'.tfa-h', D5:'.tfa-h', D6:'.tfa-h', D7:'.tfa-h',
+  C3:'.tfa-h', D1:'.tfa-h', D2:'.tfa-h', D4:'.tfa-h', C4:'.tfa-h', D5:'.tfa-h', D6:'.tfa-h', D7:'.tfa-h',
   E:() => document.querySelectorAll('#tfa-content .tfa-option')[0], E2:() => document.querySelectorAll('#tfa-content .tfa-option')[1],
   F:'#tp-code-err',
 };
