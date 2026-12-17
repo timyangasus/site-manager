@@ -8675,7 +8675,7 @@ function tpSyncAccountLink() {
 }
 // Router App 是社群登入（Google／Apple／Facebook）：沒有 ASUS 帳號密碼，重新登入 = 再跑一次社群登入；Portal 才是帳號＋密碼
 const tpSocial = () => tp && tp.origin === 'app';
-const tpAcctName = () => tpCond.hasEmail ? TP_EMAIL : (tp.emailDraft || 'tim yang');
+const tpAcctName = () => tpCond.emailBad ? TP_BAD_EMAIL : tpCond.hasEmail ? (tp.email || TP_EMAIL) : (tp.emailDraft || 'tim yang');   // 跟 Account 面板顯示同一個信箱（A3 是亂碼）
 function tpSocialReauth(back, fn) { tp.reauthBack = back; tp.reauthFn = fn; tp.reauthMode = true; tp.loginProv = tpCond.provider; tpGo('login-provider'); }
 function tpProviderBack() { if (tp.reauthMode) { tp.reauthMode = false; tpGo(tp.reauthBack || 'sec-home'); } else tpGo('login'); }
 function tpProviderGo() {
