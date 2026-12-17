@@ -4010,11 +4010,6 @@ body {
       <span class="acc-st" id="acc-tfa-status">未開啟</span>
       <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
-    <a class="account-row tp-account-link2" href="#" onclick="tpRsFromAccount(); return false;">
-      <span class="acc-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-      <span class="acc-lbl">重設路由器管理員密碼</span>
-      <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </a>
   </div>
   <button class="account-logout-btn">Logout</button>
   <button class="account-delete-btn">Delete Account</button>
@@ -4139,6 +4134,23 @@ body {
             </div>
             <button class="settings-row-action-btn" id="router-credentials-reset-btn" onclick="event.stopPropagation(); openResetRouterCredentialsPopup();">Reset</button>
           </div>
+          <div class="account-rows sd-act-list" id="sd-act-list">
+            <a class="account-row sd-act-reset" href="#" onclick="tpRsFromSiteDetail(); return false;">
+              <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+              <span class="acc-lbl">重設路由器管理員密碼</span>
+              <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="account-row sd-act-reboot" href="#" onclick="siteDetailAct('reboot'); return false;">
+              <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.6-5.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v4.5h-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="acc-lbl">重啟</span>
+              <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="account-row sd-act-fw" href="#" onclick="siteDetailAct('firmware'); return false;">
+              <span class="acc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 16V9M9 11.5L12 8.5l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="acc-lbl">韌體更新</span>
+              <svg class="acc-chev" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -4147,8 +4159,8 @@ body {
          whichever button was clicked (see toggleSiteRowMenu()). -->
     <div class="site-row-menu" id="site-row-menu">
       <div class="site-row-menu-item" onclick="siteRowMenuAction('rename')">重新命名</div>
-      <div class="site-row-menu-item" onclick="siteRowMenuAction('reboot')">重啟</div>
-      <div class="site-row-menu-item" onclick="siteRowMenuAction('firmware')">韌體更新</div>
+      <div class="site-row-menu-item" data-m="reboot" onclick="siteRowMenuAction('reboot')">重啟</div>
+      <div class="site-row-menu-item" data-m="firmware" onclick="siteRowMenuAction('firmware')">韌體更新</div>
       <div class="site-row-menu-item disabled">刪除</div>
     </div>
 
@@ -7798,8 +7810,12 @@ window.addEventListener('resize', tfaLayout);
 #tfa-web-card.tp-webcard .tfa-footer { position:static; background:none; padding-bottom:18px; }
 #tfa-web-card.tp-webcard .tfa-h { margin-top:4px; }
 #tfa-web-card.tp-webcard .tfa-web-close { z-index:2; }
-.tp-account-link2 { display:none; }
-body.tp-portal .tp-account-link2 { display:flex; }
+.sd-act-list { display:none; margin:6px 0 0; }
+body.tp-portal .sd-act-list { display:block; }
+body.tp-portal #router-credentials-row { display:none; }   /* TOTP 流程：改用下方帶 icon 的操作列 */
+body.tp-portal .site-row-menu-item[data-m="reboot"], body.tp-portal .site-row-menu-item[data-m="firmware"] { display:none; }   /* 重啟／韌體更新搬到右側面板 Settings */
+.sd-act-list .account-row { padding:14px 2px; font-size:14px; }
+.sd-act-list .acc-ic { color:#555; }
 /* Portal：測試控制欄靠右、Portal 讓出空間（不被遮住）；手機（驗證器）只在需要掃 QR／讀 6 碼時才出現 */
 body.tp-portal { padding-left:var(--tfa-dock-w,0px); box-sizing:border-box; }
 body.tp-portal .sidebar { left:var(--tfa-dock-w,0px); }   /* 固定定位的側邊欄也要一起讓開左側控制欄 */
@@ -8089,7 +8105,7 @@ function tpFillCode(code) {
   el.value = code; tpCodeInput(el); return true;
 }
 function tpErr(m) { tp.totpErr = m; const e = document.getElementById('tp-code-err'); if (e) e.textContent = m; const c = document.getElementById('tp-code'); if (c) c.classList.add('err'); }
-function tpRouter() { return TP_ROUTERS[tp.router]; }
+function tpRouter() { return tp.routerCustom || TP_ROUTERS[tp.router]; }
 function tpRouterChip() { const r = tpRouter(); return `<div class="tfa-device" style="margin-top:2px;"><img src="${TFA_IMG}" alt=""><div><div class="tfa-device-name">${tpEsc(r.name)}</div><div class="tfa-device-sub">MAC 後 6 碼 ${r.mac}</div></div></div>`; }
 
 // ── 畫面 ────────────────────────────────────────────────────────────────────
@@ -8197,7 +8213,7 @@ const TP_SCREENS = {
       ${on ? `<div class="tp-ok-badge">${tpCheckIc(24)}已開啟</div>` : ''}
       <div class="tfa-card"><div class="tfa-card-title">帳號 Email</div><div class="tfa-small">${tp.email ? tpMaskedEmail() : '尚未綁定'}</div></div>`,
       footer: (on ? tpBtn('管理驗證器（換發／關閉）', "tpGo('manage')") : tpBtn('開啟雙因驗證', 'tpStartEnable()'))
-            + (tp.origin === 'portal' ? '' : tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text')) });   // Portal 的入口在右上角 Account 面板，這裡不重複
+            + (tp.origin === 'portal' ? '' : tpBtn('重設路由器管理員密碼', 'tpRsStart()', on ? 'secondary' : 'text')) });   // Portal 的入口在 Site List 右側面板 Settings，這裡不重複
   },
   // 5_057 忘記 ASUS 帳號密碼
   'acct-forgot'() {
@@ -8726,7 +8742,18 @@ function tpPortalClose() {
 function tpExit() { if (tp.origin === 'portal') tpPortalClose(); else tpGo('app-account'); }
 // Portal：Account 面板點「雙因驗證」→ 沒開就直接去重新登入，開了就直接進管理（不經過中介頁）
 function tpOpenFromAccount() { closeAccountPanel(); if (tp.origin === 'portal') { if (tpCond.tfaOn) tpGo('manage'); else tpStartEnable(); } else tpGo('sec-home'); }
-function tpRsFromAccount() { closeAccountPanel(); tpRsStart(); }
+// Portal：重設管理員密碼的入口在 Site List 右側面板的 Settings（針對這一台路由器），不在 Account
+function tpRsFromSiteDetail() {
+  const name = document.getElementById('site-detail-name').textContent;
+  const mac = document.getElementById('site-detail-mac').textContent;
+  closeSiteDetail();
+  tp.routerCustom = { name, mac: mac.split(':').slice(-3).join(':') };
+  tpRsStart();
+}
+function siteDetailAct(a) {
+  if (a === 'reboot') { showToast('已送出重啟指令'); return; }
+  if (a === 'firmware') { closeSiteDetail(); goPage('firmware'); }
+}
 // 同一個畫面重畫（步驟動畫用），不重置計時器
 function tpRepaint() {
   const html = TP_SCREENS[tp.screen]();
@@ -9125,14 +9152,14 @@ const TP_PRESETS = [
   ['B2', '開啟時發現已在別處開啟→改走換發', 'app', { alreadyOn:true }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 重新登入後發現已開啟'],
   ['B4', '開啟時發現已在別處開啟→改走換發（Portal）', 'portal', { alreadyOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證 → 重新登入後發現已開啟'],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpGo('app-account'), '從 5_007（Account Management）開始 → 重設路由器管理員密碼'],
-  ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 重設路由器管理員密碼'],
+  ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼'],
   ['C3', '重設密碼，但未開啟雙因', 'app', {}, null, TP_PATH_APP + ' → 重設路由器管理員密碼'],
   ['D1', '6 碼錯誤（code_invalid）', 'app', { tfaOn:true, result:'code_invalid' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['D2', '被鎖定（locked）', 'app', { tfaOn:true, result:'locked' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
-  ['C4', '重設密碼，但未開啟雙因（Portal）', 'portal', {}, null, 'Portal：右上角 Account → 重設路由器管理員密碼'],
-  ['D5', '6 碼錯誤（code_invalid）（Portal）', 'portal', { tfaOn:true, result:'code_invalid' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
-  ['D6', '被鎖定（locked）（Portal）', 'portal', { tfaOn:true, result:'locked' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
-  ['D7', '雲端逾時（不寫入）（Portal）', 'portal', { tfaOn:true, result:'timeout' }, null, 'Portal：右上角 Account → 重設路由器管理員密碼 → 選路由器 → 輸入 6 碼'],
+  ['C4', '重設密碼，但未開啟雙因（Portal）', 'portal', {}, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼'],
+  ['D5', '6 碼錯誤（code_invalid）（Portal）', 'portal', { tfaOn:true, result:'code_invalid' }, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['D6', '被鎖定（locked）（Portal）', 'portal', { tfaOn:true, result:'locked' }, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼 → 輸入 6 碼'],
+  ['D7', '雲端逾時（不寫入）（Portal）', 'portal', { tfaOn:true, result:'timeout' }, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['D4', '雲端逾時（不寫入）', 'app', { tfaOn:true, result:'timeout' }, null, TP_PATH_APP + ' → 重設路由器管理員密碼 → 輸入 6 碼'],
   ['E', '拿不到驗證碼→重新開啟', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？'],
   ['E2', '拿不到驗證碼→關閉', 'app', { tfaOn:true }, null, TP_PATH_APP + ' → 管理驗證器 → 拿不到驗證碼？ → 關閉雙因驗證'],
@@ -9166,7 +9193,7 @@ const TP_FORK_LONG = {
   E3:'在「管理驗證器」點「拿不到驗證碼？」就進到這裡。選「重新開啟」：驗證信箱後換發新驗證器。',
   E4:'同 E3，在這裡改選「關閉雙因驗證」：驗證信箱後直接關閉。',
   F2:'信箱驗證碼輸入錯誤，會顯示錯誤並可再試；錯太多次要重新寄送。',
-  C4:'帳號還沒開啟雙因驗證，就從右上角 Account 點「重設路由器管理員密碼」，會被擋在這裡。',
+  C4:'帳號還沒開啟雙因驗證，就從 Site List 右側面板 Settings 點「重設路由器管理員密碼」，會被擋在這裡。',
   D5:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D6:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
   D7:'雲端沒有回應（逾時），所以沒人能確認 6 碼對不對。路由器的密碼不會被改動，可以再試一次。',
@@ -9244,8 +9271,13 @@ function tpPlaySteps(key) {
     { cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') },
     { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn(tpCond.tfaOn ? 'manage' : 'en-reauth') },   // Portal 沒有中介頁，直接進管理／重新登入
   ];
-  // 重設密碼：Portal 的入口在 Account 面板（「重設路由器管理員密碼」），不是雙因驗證頁
-  const preR = app ? pre : pre.slice(0, -1);
+  // 重設密碼：Portal 的入口在 Site List 右側面板 Settings（「重設路由器管理員密碼」），不在 Account、也不是雙因驗證頁
+  const portalRs = until => [
+    { cap:'點 Site List 的路由器（GT-AXE16000_Main）', tap:'#site-row-0', until:() => document.getElementById('site-detail-panel').classList.contains('show') },
+    { cap:'切到右側面板的 Settings', tap:'#site-detail-tab-settings-btn', until:() => !document.getElementById('site-detail-tab-settings').classList.contains('hidden') },
+    { cap:'點「重設路由器管理員密碼」', tap:'.sd-act-reset', until },
+  ];
+  const preR = app ? pre : [];
   const reauth = (next, scr) => app ? [
     { cap:'重新登入：以 ' + tpProvName() + ' 繼續', tap:'c:.tfa-btn-primary', until:tpOn('login-provider') },
     { cap:'選擇帳號', tap:'c:[onclick*="tpProviderGo()"]', until:tpOn(next) },
@@ -9256,9 +9288,7 @@ function tpPlaySteps(key) {
     ...(app ? [
       { cap:'點「重設路由器管理員密碼」', tap:'t:重設路由器管理員密碼', until:tpOn('rs-intro') },
       { cap:'點「開始」', tap:'t:開始', until:tpOn('rs-reauth') },
-    ] : [
-      { cap:'點「重設路由器管理員密碼」', tap:'.tp-account-link2', until:tpOn('rs-reauth') },   // Portal 沒有說明頁
-    ]),
+    ] : portalRs(tpOn('rs-reauth'))),   // Portal 沒有說明頁
     ...reauth('rs-connect'),
     { cap:'等它自動連線（約 2 秒）', pre:200, until:tpOn('rs-form') },
     ...(app ? [] : [{ cap:'新密碼自動輸入後，點「下一步」', tap:'t:下一步', pre:3600, until:() => !!document.getElementById('tp-code-input') }]),
@@ -9270,7 +9300,7 @@ function tpPlaySteps(key) {
     D1: [...preR, ...reset('wrong')],
     D2: [...preR, ...reset('wrong')],
     D4: [...preR, ...reset('right')],
-    C4: [...preR, { cap:'點「重設路由器管理員密碼」', tap:'.tp-account-link2', until:tpOn('rs-need-2fa') }],
+    C4: app ? [...preR] : portalRs(tpOn('rs-need-2fa')),
     D5: [...preR, ...reset('wrong')],
     D6: [...preR, ...reset('wrong')],
     D7: [...preR, ...reset('right')],
