@@ -8071,9 +8071,9 @@ function tpAccountConfirm(id) {
     <div class="tfa-err" id="${id}-err"></div>`;
   return `<div class="tfa-device" style="margin-bottom:4px;">
       <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
-      <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">${tpCond.emailBad ? '帳號' : 'ASUS 帳號'}</div></div></div>
-    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>${tpCond.emailBad ? '密碼' : 'ASUS 帳號密碼'}</span>${tpCond.emailBad ? '' : `<button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button>`}</div>
-    ${tpPw(id, tpCond.emailBad ? '密碼' : 'ASUS 帳號密碼', '')}
+      <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">帳號</div></div></div>
+    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>密碼</span>${tpCond.emailBad ? '' : `<button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button>`}</div>
+    ${tpPw(id, '密碼', '')}
     <div class="tfa-err" id="${id}-err"></div>`;
 }
 // 輸入帳號密碼後：先擋空白，再依控制欄的「重新登入」條件判斷（預設＝密碼正確，不再跳 DEMO 判斷）
@@ -8081,10 +8081,10 @@ function tpPwCheck(id, cont) {
   const err = document.getElementById(id + '-err'), f = document.getElementById(id);
   const fail = m => { if (err) err.textContent = m; if (f) f.classList.add('err'); };
   if (f) f.classList.remove('err');
-  if (!tpVal(id)) return fail(tpCond.emailBad ? '請輸入密碼。' : '請輸入 ASUS 帳號密碼。');
+  if (!tpVal(id)) return fail('請輸入密碼。');
   const apply = ok => {
     if (tpCond.loginOk !== ok) { tpCond.loginOk = ok; tpRenderControls(); }
-    if (!ok) return fail(tpCond.emailBad ? '帳號或密碼錯誤，請再試一次。' : 'ASUS 帳號或密碼錯誤，請再試一次。');
+    if (!ok) return fail('帳號或密碼錯誤，請再試一次。');
     if (err) err.textContent = '';
     cont();
   };
@@ -8249,7 +8249,7 @@ const TP_SCREENS = {
       footer: tpBtn('寄送重設連結', 'tpAcctResetSent()') + tpBtn('返回', `tpGo('${tp.screenFrom && tp.screenFrom !== 'acct-forgot' ? tp.screenFrom : 'en-reauth'}')`, 'text') });
   },
   // 5_011 開啟：當下重新登入
-  'en-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('sec-home')"); },
+  'en-reauth'() { return tpReauth('重新登入帳號', '為了安全，請再輸入一次密碼。', "tpGo('sec-home')"); },
   // 5_012 已開啟 → 改走換發
   'en-already'() {
     return tpPage({ onLeft:"tpGo('sec-home')", body:`
@@ -8358,7 +8358,7 @@ const TP_SCREENS = {
     const dis = tp.action === 'disable';
     return tpPage({ onLeft:"tpGo('manage')", title: dis ? '關閉雙因驗證' : '換發驗證器', body:`
       <div class="tfa-h">確認是你本人</div>
-      <div class="tfa-p">${tpSocial() ? '為了安全，請先重新登入你的帳號。' : '為了安全，請先輸入 ASUS 帳號密碼。'}</div>
+      <div class="tfa-p">${tpSocial() ? '為了安全，請先重新登入你的帳號。' : '為了安全，請先輸入帳號密碼。'}</div>
       ${tpAccountConfirm('tp-mg-pass')}`,
       footer: tpBtn(tpSocial() ? '重新登入' : '下一步', 'tpMgIdentity()') });
   },
@@ -8415,7 +8415,7 @@ const TP_SCREENS = {
       </ul>`,
       footer: tpBtn('開始', "tpGo('rs-reauth')") });
   },
-  'rs-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', tp.origin === 'portal' ? "tpPortalClose()" : "tpGo('rs-intro')"); },
+  'rs-reauth'() { return tpReauth('重新登入帳號', '為了安全，請再輸入一次密碼。', tp.origin === 'portal' ? "tpPortalClose()" : "tpGo('rs-intro')"); },
   'rs-connect'() {
     const rows = tp.origin === 'portal'
       ? ['連線到路由器', '確認路由器身分', '準備重設']
@@ -8491,10 +8491,10 @@ const TP_SCREENS = {
       ${opt('warn', '關閉雙因驗證', '驗證信箱後直接關閉', "tpStartRecover('disable')")}`,
       footer: tpBtn('返回', tp.screenFrom ? `tpGo('${tp.screenFrom}')` : "tpGo('sec-home')", 'text') });
   },
-  'rc-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，請再輸入一次密碼。', "tpGo('rc-choose')"); },
+  'rc-reauth'() { return tpReauth('重新登入帳號', '為了安全，請再輸入一次密碼。', "tpGo('rc-choose')"); },
 
   // ── 信箱連結驗證（Figma「修改綁定信箱」）──
-  'eb-reauth'() { return tpReauth('重新登入 ASUS 帳號', '為了安全，更改綁定信箱前請再輸入一次密碼。', 'tpPortalClose()'); },
+  'eb-reauth'() { return tpReauth('重新登入帳號', '為了安全，更改綁定信箱前請再輸入一次密碼。', 'tpPortalClose()'); },
   'eb-input'() {
     const acc = tp.mail.purpose === 'account';
     return tpPage({ left:'close', onLeft:'tpPortalClose()', title: acc ? '更改綁定信箱' : '驗證你的帳號', body:`
@@ -8723,7 +8723,7 @@ function tpReauth(h, p, back) {
   const so = tpSocial(), P = TP_PROV[tpCond.provider];
   return tpPage({ onLeft: back, title: tp.screen === 'rs-reauth' ? '重設管理員密碼' : tp.screen === 'eb-reauth' ? '更改綁定信箱' : '帳號安全', body:`
     ${tpHero('user', 'blue')}
-    <div class="tfa-h">${so ? '重新登入 ' + P.name : tpCond.emailBad ? h.replace(/\s*ASUS\s*/, '') : h}</div>
+    <div class="tfa-h">${so ? '重新登入 ' + P.name : h}</div>
     <div class="tfa-p">${so ? '為了安全，請再登入一次。' : p}</div>
     ${tpAccountConfirm('tp-re-pass')}`,
     footer: tpBtn(so ? '以 ' + P.name + ' 繼續' : '確認', 'tpReauthSubmit()') });
@@ -9344,7 +9344,7 @@ const TP_FORK_SHORT = {
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
 };
 const TP_FORK_LONG = {
-  C2:'已從 Site List 右側面板 Settings 點進「重設路由器管理員密碼」，停在「重新登入 ASUS 帳號」。之後輸入密碼、設新密碼、輸入 6 碼，可自己往下操作。',
+  C2:'已從 Site List 右側面板 Settings 點進「重設路由器管理員密碼」，停在「重新登入帳號」。之後輸入密碼、設新密碼、輸入 6 碼，可自己往下操作。',
   C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
   D2:'同一個帳號 6 碼連續錯 5 次，會鎖定 15 分鐘。示範直接顯示鎖定畫面。',
@@ -9604,7 +9604,7 @@ const TP_PAGES = [
   ['5_006', 'app-drawer', 'Router App 側邊欄：最上面的帳號列進入帳號頁（未開啟時有紅點）', () => tpJump({}, 'app', () => tpGo('app-drawer'))],
   ['5_007', 'app-account', 'Router App 帳號頁（Account Management）：雙因驗證與「重設路由器管理員密碼」放在名片下方', () => tpJump({}, 'app', () => tpGo('app-account'))],
   ['5_010', 'sec-home', '雙因驗證頁：狀態與開啟／管理入口（Router App 與 Portal 共用）', () => tpJump({}, 'app', () => tpGo('sec-home'))],
-  ['5_011', 'en-reauth', '開啟雙因：當下重新登入 ASUS 帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
+  ['5_011', 'en-reauth', '開啟雙因：當下重新登入帳號（不接受舊登入狀態）', () => tpJump({}, 'app', () => tpStartEnable())],
   ['5_012', 'en-already', '已開啟雙因：不能重複開啟，改走換發', () => tpJump({ tfaOn:true }, 'app', () => tpGo('en-already'))],
   ['5_013', 'em-input', '帳號沒有 Email：先輸入並綁定（如 WeChat 登入）', () => tpJump({ hasEmail:false }, 'app', () => tpGo('em-input'))],
   ['5_015', 'em-code', '信箱 6 碼：重新登入後自動寄出，輸入 6 碼（10 分鐘、單次、錯 5 次作廢）', () => tpJump({}, 'app', () => { tp.flow = 'enable'; tpSendCode('enable'); })],
@@ -9622,7 +9622,7 @@ const TP_PAGES = [
   ['5_023', 'off-done', '雙因驗證已關閉', () => tpJump({}, 'app', () => tpGo('off-done'))],
   ['5_030', 'rs-need-2fa', '重設管理員密碼：尚未開啟雙因，先去開啟', () => tpJump({}, 'app', () => tpRsStart())],
   ['5_031', 'rs-intro', '重設管理員密碼：說明（不需要原密碼，需要驗證器 6 碼；只有 Router App 有，Portal 沒有這頁，直接重新登入）', () => tpJump({ tfaOn:true }, 'app', () => tpRsStart())],
-  ['5_032', 'rs-reauth', '重設前當下重新登入 ASUS 帳號（雲端記下來源 IP）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-reauth'))],
+  ['5_032', 'rs-reauth', '重設前當下重新登入帳號（雲端記下來源 IP）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-reauth'))],
   ['5_034', 'rs-connect', '連上路由器：區網直連 + remote login', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-connect'))],
   ['5_035', 'rs-form', '輸入新密碼 + 驗證器 6 碼', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rs-form'))],
   ['5_036', 'rs-verify', '處理中：路由器問雲端，雲端驗 6 碼', () => tpJump({ tfaOn:true }, 'app', () => { tp.rsCode = '000000'; tp.vStep = 0; tpGo('rs-verify'); })],
