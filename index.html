@@ -8072,7 +8072,7 @@ function tpAccountConfirm(id) {
   return `<div class="tfa-device" style="margin-bottom:4px;">
       <div style="width:44px;height:44px;border-radius:50%;background:#e8f0fd;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${tfaI.user}</div>
       <div><div class="tfa-device-name" style="font-size:15px;">${tpAcctName()}</div><div class="tfa-device-sub">帳號</div></div></div>
-    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>密碼</span>${tpCond.emailBad ? '' : `<button class="tfa-forgot" style="font-size:13px;margin:0;padding:0;" onclick="tpGo('acct-forgot')">忘記密碼？</button>`}</div>
+    <div class="tfa-field-label" style="display:flex;justify-content:space-between;align-items:center;"><span>密碼</span></div>
     ${tpPw(id, '密碼', '')}
     <div class="tfa-err" id="${id}-err"></div>`;
 }
@@ -9631,7 +9631,6 @@ const TP_PAGES = [
   ['5_041', 'denied-locked', '被拒絕：暫時鎖定／忙線（locked）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'locked'; tpGo('rs-denied'); })],
   ['5_043', 'denied-invalid', '被拒絕：驗證未通過（invalid）', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'invalid'; tpGo('rs-denied'); })],
   ['5_044', 'denied-timeout', '被拒絕：雲端逾時，新密碼不寫入', () => tpJump({ tfaOn:true }, 'app', () => { tp.deny = 'timeout'; tpGo('rs-denied'); })],
-  ['5_057', 'acct-forgot', 'Portal 重新登入時忘記 ASUS 帳號密碼：寄重設連結到帳號信箱', () => tpJump({}, 'portal', () => { tp.screenFrom = 'en-reauth'; tpGo('acct-forgot'); })],
   ['5_058', 'reauth-provider', '社群重新登入：Router App 重新登入 Apple（取代輸入密碼）', () => tpJump({ provider:'apple', hasEmail:false }, 'app', () => { tp.flow = 'enable'; tp.screen = 'en-reauth'; tpSocialReauth('en-reauth', () => tpGo('em-input')); })],
   ['5_050', 'rc-choose', '拿不到驗證碼：重新開啟或關閉（不用恢復原廠、不用等待）', () => tpJump({ tfaOn:true }, 'app', () => tpGo('rc-choose'))],
   ['5_051', 'rc-reauth', '拿不到驗證碼：當下重新登入', () => tpJump({ tfaOn:true }, 'app', () => tpStartRecover('reissue'))],
