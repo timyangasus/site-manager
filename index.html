@@ -9370,6 +9370,9 @@ const TP_FORK_SHORT = {
   D4:'分岔：雲端沒有回應', E:'分岔：點「拿不到驗證碼？」', E2:'分岔：同 E，選「關閉」', F:'分岔：信箱驗證碼打錯',
 };
 const TP_FORK_LONG = {
+  G:'已從右上角 Account 點進「更改綁定信箱」，停在填信箱的視窗。之後輸入信箱、寄送驗證信、點信裡連結，可自己往下操作。（雙因已開啟時會先要求重新登入）',
+  G2:'已從右上角 Account 點進橘色「帳號尚未認證」，停在「完成信箱綁定」視窗。之後輸入信箱、寄送驗證信、點信裡連結，可自己往下操作。',
+  B4:'已從右上角 Account 點進「雙因驗證」（顯示已開啟），停在「管理驗證器」：已經開啟就不再要求開啟，要換手機或換驗證器請點「換發驗證器」。',
   C2:'已從 Site List 右側面板 Settings 點進「重設路由器管理員密碼」，停在「重新登入帳號」。之後輸入密碼、設新密碼、輸入 6 碼，可自己往下操作。',
   C3:'帳號還沒開啟雙因驗證，就在「雙因驗證」頁點「重設路由器管理員密碼」，會被擋在這裡。',
   D1:'在「設定新密碼」頁，驗證器 6 碼輸入錯誤，送出後就會到這裡。',
@@ -9456,6 +9459,8 @@ function tpPlaySteps(key) {
     { cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') },
     { cap:'點「雙因驗證」', tap:'.tp-account-link', until:tpOn(tpCond.tfaOn ? 'manage' : 'en-reauth') },   // Portal 沒有中介頁，直接進管理／重新登入
   ];
+  // Account 面板的入口（更改綁定信箱／帳號尚未認證）：點右上角 Account，面板滑出
+  const acctPre = [{ cap:'點右上角 Account', tap:'.topbar-btn[onclick*="openAccountPanel"]', pre:900, until:() => document.getElementById('account-panel').classList.contains('show') }];
   // 重設密碼：Portal 的入口在 Site List 右側面板 Settings（「重設路由器管理員密碼」），不在 Account、也不是雙因驗證頁
   const portalRs = until => [
     { cap:'點 Site List 的路由器（GT-AXE16000_Main）', tap:'#site-row-0', until:() => document.getElementById('site-detail-panel').classList.contains('show') },
@@ -9485,6 +9490,9 @@ function tpPlaySteps(key) {
     D1: [...preR, ...reset('wrong')],
     D2: [...preR, ...reset('wrong')],
     D4: [...preR, ...reset('right')],
+    G:  [...acctPre, { cap:'點「更改綁定信箱」', tap:'#account-panel .account-row[onclick*="accountChangeEmail"]', until:tpOn(tpCond.tfaOn ? 'eb-reauth' : 'eb-input') }],
+    G2: [...acctPre, { cap:'點「帳號尚未認證」', tap:'#account-panel .account-row[onclick*="accountChangeEmail"]', until:tpOn('eb-input') }],
+    B4: [...pre],   // Account → 雙因驗證（已開啟）→ 管理驗證器
     C2: app ? [] : portalRs(tpOn('rs-reauth')),   // Site List 點路由器 → Settings → 點「重設路由器管理員密碼」，停在重新登入頁
     C4: app ? [...preR] : portalRs(tpOn('rs-need-2fa')),
     D5: [...preR, ...reset('wrong')],
