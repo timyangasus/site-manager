@@ -9359,7 +9359,7 @@ function tpApplyPreset(i) {
   tpCond = Object.assign({}, TP_COND_DEFAULT, cond);
   tpStart(origin);
   if (after) after();
-  tpPortalPromptLater();
+  if (!['G', 'G2'].includes(key)) tpPortalPromptLater();   // G／G2 是從 Account 直接示範「更改綁定信箱／帳號尚未認證」，不先跳開雙因提示
   tpPlayStart(key);
 }
 // ── 異常情境：從首頁自動跑到分岔點停下來 ──────────────────────────────────────
