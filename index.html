@@ -8347,6 +8347,7 @@ const TP_SCREENS = {
     const opt = (icon, t, d, c) => `<button class="tfa-option" onclick="${c}"><span>${tfaI[icon]}</span><span><div class="tfa-option-title">${t}</div><div class="tfa-option-desc">${d}</div></span><span class="tfa-option-chev">${tfaI.chev}</span></button>`;
     return tpPage({ onLeft:"tpGo('sec-home')", title:'管理驗證器', body:`
       <div class="tp-ok-badge">${tpCheckIc(24)}雙因驗證已開啟</div>
+      <div class="tfa-p" style="margin:2px 0 10px;">已經開啟，不需要再開啟一次。要換新手機或換驗證器，請用「換發」，完成後舊的驗證器會失效。</div>
       ${opt('phone', '換發驗證器', '換新手機或換驗證器', "tpStartManage('reissue')")}
       ${opt('warn', '關閉雙因驗證', '關閉後無法用 6 碼重設密碼', "tpStartManage('disable')")}
       <div style="text-align:center;margin-top:6px;"><button class="tfa-forgot" onclick="tpGo('rc-choose')">拿不到驗證碼？</button></div>`,
@@ -9301,7 +9302,7 @@ const TP_PRESETS = [
   ['B3', '已登入 Apple（沒有 Email，先綁定）', 'app', { provider:'apple', hasEmail:false }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 先綁定 Email'],
   ['B2', '開啟時發現已在別處開啟→改走換發', 'app', { alreadyOn:true }, null, TP_PATH_APP + ' → 開啟雙因驗證 → 重新登入後發現已開啟'],
   ['A3', '開啟雙因（信箱不能用）', 'portal', { emailBad:true }, null, 'Portal：右上角 Account（信箱是亂碼）→ 雙因驗證 → 開啟雙因驗證 → 重新登入 → 發現信箱不能用 → 填新信箱 → 點信裡連結 → 加入驗證器'],
-  ['B4', '開啟時發現已在別處開啟→改走換發（Portal）', 'portal', { alreadyOn:true }, null, 'Portal：右上角 Account → 雙因驗證 → 開啟雙因驗證 → 重新登入後發現已開啟'],
+  ['B4', '已開啟雙因 → 換發驗證器（Portal）', 'portal', { tfaOn:true }, null, 'Portal：右上角 Account → 雙因驗證（顯示「已開啟」）→ 管理驗證器 → 換發驗證器；已開啟就不會再要求開啟'],
   ['C', '重設密碼（Router App 區網）', 'app', { tfaOn:true }, () => tpGo('app-account'), '從 5_007（Account Management）開始 → 重設路由器管理員密碼'],
   ['C2', '重設密碼（Portal 經雲端）', 'portal', { tfaOn:true }, null, 'Portal：Site List 點路由器 → 右側面板 Settings → 重設路由器管理員密碼'],
   ['G', '更改綁定信箱（Portal）', 'portal', {}, null, 'Portal：右上角 Account → 更改綁定信箱 → 填信箱 → 點信裡連結（雙因已開啟時要先重新登入）'],
