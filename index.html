@@ -7431,6 +7431,7 @@ function doThirdPartySignin(provider, addedDeviceToast) {
 .tfa-banner { border-radius:12px; padding:10px 13px; font-size:13.5px; margin:4px 0 12px; }
 .tfa-banner.ok { background:#e6f4ea; color:#1e6b34; }
 .tp-done { text-align:center; padding-top:26px; }
+.tfa-hero.tp-solidcheck { background:#34a853; box-shadow:0 6px 16px rgba(52,168,83,.32); }
 .tp-done .tfa-hero { width:84px; height:84px; margin:6px auto 16px; animation:tp-done-pop .5s cubic-bezier(.2,1.4,.4,1); }
 .tp-done .tfa-hero svg { width:44px; height:44px; }
 .tp-done .tfa-h { font-size:23px; margin:0 0 8px; }
@@ -8547,12 +8548,13 @@ const TP_SCREENS = {
       used:{ icon:'warn', tone:'amber', t:'此信箱已被綁過', p:'這個信箱已綁定到其他帳號，請改用其他信箱。', btn:['重新輸入信箱', "tpGo('eb-input')"] },
       illegal:{ icon:'warn', tone:'amber', t:'無法驗證這個帳號', p:'這個驗證連結不屬於目前登入的帳號，請重新登入後再試。', btn:['關閉', 'tpPortalClose()'] },
     }[m.res] || {};
-    return tpPage({ left:'close', onLeft:'tpPortalClose()', title: tpMailTitle(), body:`
-      ${tpHero(d.icon, d.tone)}
+    const okTop = `<div class="tfa-hero tp-solidcheck"><svg viewBox="0 0 24 24" fill="none"><path d="M5.5 12.5l4.2 4.2 8.8-9.4" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;   // 成功：綠底白勾，置中、大一點
+    const inner = `${m.res === 'ok' ? okTop : tpHero(d.icon, d.tone)}
       <div class="tfa-h">${d.t}</div>
       <div class="tfa-p">${d.p}</div>
       ${m.res === 'ok' && acc && tpCond.tfaOn ? `<div class="tfa-info">已寄出通知信到原信箱 <b>${tpEsc(m.old)}</b>。</div>` : ''}
-      ${offer ? `<div class="tfa-info">要不要順便開啟雙因驗證？忘記路由器密碼時，可以用驗證器的 6 碼自己重設。不開也沒關係，之後可以從 Account → 雙因驗證開啟。</div>` : ''}`,
+      ${offer ? `<div class="tfa-info" style="text-align:left;">要不要順便開啟雙因驗證？忘記路由器密碼時，可以用驗證器的 6 碼自己重設。不開也沒關係，之後可以從 Account → 雙因驗證開啟。</div>` : ''}`;
+    return tpPage({ left:'close', onLeft:'tpPortalClose()', title: tpMailTitle(), body: m.res === 'ok' ? `<div class="tp-done">${inner}</div>` : inner,
       footer: tpBtn(d.btn[0], d.btn[1]) + (offer ? tpBtn('完成，先不開啟', 'tpMailContinue()', 'text') : '') });
   },
 };
